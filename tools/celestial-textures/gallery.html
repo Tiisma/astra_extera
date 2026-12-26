@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parent planets · Astra Extera</title>
+<style>
+* {box-sizing:border-box}
+:root {color-scheme:dark; --paper:#f2eee4; --soft:#a4afbc; --line:#29313e; --gold:#e8c48e; --serif:Georgia,serif; --mono:Menlo,monospace}
+body {margin:0; background:#080d15; color:var(--paper); font:14px/1.5 system-ui,sans-serif}
+body::before {content:""; position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% -35%,#22354d66,transparent 72%); z-index:-1}
+#stars {position:absolute; inset:0; width:100%; z-index:-1; pointer-events:none}
+main {width:min(92%,1450px); margin:auto; padding:38px 0 28px}
+header, nav, .views, .row, footer, .brand {display:flex; align-items:center; gap:12px}
+header, footer, .row {justify-content:space-between}
+.brand, h2, .meta, .num, footer {font:11px/1.5 var(--mono); letter-spacing:.13em; text-transform:uppercase}
+.brand {color:var(--gold); font-weight:600; letter-spacing:.21em}
+h1 {font:normal clamp(42px,4.4vw,68px)/1.12 var(--serif); letter-spacing:-.045em; margin:11px 0 0}
+p {color:var(--soft); margin:6px 0 0}
+nav {flex-wrap:wrap; justify-content:flex-end}
+button {font:inherit; background:none; color:inherit; cursor:pointer; border:none; padding:0}
+button:focus-visible {outline:2px solid var(--gold); outline-offset:3px}
+.views, .filter, .action {border:1px solid #354052; background:#0b111c; padding:4px; border-radius:9px; gap:0}
+.views button,.filter,.action {padding:8px 13px; color:#bec9d6; font-size:13px; white-space:nowrap}
+.views button {border-radius:5px}
+.filter {padding:12px 14px}
+button:hover {color:white}
+button[aria-pressed=true] {background:#263445; color:#fff}
+.filter[aria-pressed=true], .star[aria-pressed=true] {color:var(--gold)}
+section {margin-top:34px}
+h2 {display:flex; align-items:center; gap:13px; letter-spacing:.18em; font-size:12px; margin:0; color:var(--tone)}
+h2::before {content:""; width:7px; height:7px; border-radius:50%; background:currentColor}
+h2::after {content:""; height:1px; flex:1; background:linear-gradient(90deg,var(--line),#232c3999)}
+.grid {display:grid; grid-template-columns:repeat(5,1fr); gap:12px}
+article {position:relative; min-width:0}
+.tile {width:100%; border-radius:8px; padding-bottom:8px; display:block}
+.tile:hover {background:#99caff07}
+.tile:hover .title {color:var(--gold)}
+.star {position:absolute; right:0; top:8px; width:32px; height:32px; font-size:19px; color:var(--soft); background:none!important; opacity:0}
+article:hover .star, .star:focus-visible, .star[aria-pressed=true] {opacity:1}
+.title {font:normal 20px var(--serif); letter-spacing:-.02em}
+.num {color:var(--soft); margin-right:9px; letter-spacing:.06em}
+.meta {color:var(--soft); margin-top:5px; display:block; font-size:10px; letter-spacing:.09em}
+.stage {display:grid; place-items:center; aspect-ratio:1.29; position:relative; isolation:isolate; overflow:clip}
+.stage > * {position:absolute; pointer-events:none}
+.orbit {width:var(--span); aspect-ratio:1; transform:rotate(var(--tilt)) scaleY(var(--open)); opacity:.91}
+.back {clip-path:inset(0 0 calc(50% - 1px) 0)}
+.front {clip-path:inset(50% 0 0 0)}
+.globe {width:var(--size); aspect-ratio:1; border-radius:50%; box-shadow:0 0 24px -6px var(--halo)}
+.globe img {position:absolute; width:var(--disc); top:50%; left:50%; transform:translate(-50%,-50%) rotate(var(--tilt)); filter:var(--grade)}
+.globe::after {content:""; position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle at 36% 33%,transparent 31%,#0206112b 49%,#01040de6 72%); box-shadow:inset 1px 1px 5px #ffffff54}
+[data-mode=moon] .orbit {transform:rotate(var(--tilt)) scaleY(var(--edge))}
+[data-mode=source] .orbit, [data-mode=source] .globe::after {display:none}
+[data-mode=source] .globe {width:57%; box-shadow:none}
+[data-mode=source] .globe img {filter:none; transform:translate(-50%,-50%)}
+footer {border-top:1px solid var(--line); padding-top:18px; margin-top:34px; color:var(--soft); font-size:10px; flex-wrap:wrap}
+dialog {width:min(94%,760px); padding:24px; background:#0a101b; color:inherit; border:1px solid var(--line); border-radius:16px}
+dialog::backdrop {background:#02050adc; backdrop-filter:blur(6px)}
+dialog .stage {width:min(100%,70vh); margin:auto}
+dialog .title {font-size:30px}
+dialog .row {flex-wrap:wrap}
+dialog .views {margin:auto}
+#close, #prev, #next {font-size:22px; width:36px; height:36px; line-height:1}
+#detailText {font-size:13px; margin:8px 0 20px}
+@media(max-width:1050px){
+  header {align-items:flex-start; flex-direction:column; gap:20px}
+  nav {justify-content:flex-start}
+  .grid {gap:4px}
+  .title {font-size:17px}
+  .meta {font-size:9px}
+  .stage {max-width:320px; margin:auto}
+  dialog .stage {max-width:none}
+}
+@media(hover:none){.star {opacity:1}}
+@media(max-width:760px){
+  main {padding-top:22px}
+  .grid {grid-template-columns:repeat(2,1fr); gap:12px 2px}
+  .title {font-size:17px}
+  .views button, .filter, .action {font-size:12px; padding:7px 8px}
+  .filter {padding:11px 8px}
+  .star {top:0; width:25px; height:25px; font-size:16px}
+  .num, .meta {font-size:9px}
+  .num {margin-right:5px}
+  nav {gap:6px}
+  section {margin-top:24px}
+  dialog {padding:15px}
+  dialog .views {order:3; flex-basis:100%; justify-content:center}
+  dialog .title {font-size:24px}
+}
+</style>
+<main>
+<header>
+  <div>
+    <div class="brand">
+      <svg width="37" height="24" viewBox="0 0 37 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <circle cx="18.5" cy="12" r="10"/><ellipse cx="18.5" cy="12" rx="18" ry="4" transform="rotate(-22 18.5 12)"/>
+      </svg>
+      Astra Extera
+    </div>
+    <h1>Parent planets</h1>
+    <p id="hint"></p>
+  </div>
+  <nav aria-label="Gallery controls">
+    <div class="views"></div>
+    <button class="filter" aria-pressed="false" disabled>★ Shortlist (0)</button>
+  </nav>
+</header>
+<div id="families"></div>
+<footer><span>Design study &nbsp; / &nbsp; 12 globe textures · 16 ring textures</span><span>Illustrative lighting · Disc sizes adjusted for comparison</span></footer>
+</main>
+<dialog aria-labelledby="name">
+  <div class="row"><span id="family" class="brand"></span><button id="close" aria-label="Close">×</button></div>
+  <div id="large"></div>
+  <div class="row"><div id="name" class="title"></div><button class="action" id="save"></button></div>
+  <p id="detailText"></p>
+  <div class="row">
+    <button id="prev" aria-label="Previous planet">←</button>
+    <div class="views"></div>
+    <button id="next" aria-label="Next planet">→</button>
+  </div>
+</dialog>
+<canvas id="stars" aria-hidden="true"></canvas>
+<script>
+const art = /* ARTWORK */;
+// Curated samples, not random draws. Each entry gives the name, globe, ring (0 for none),
+// sky roll in degrees, optional CSS colour treatment and optional outer radius in globe radii.
+const families = [
+  ['Jovian', '#e7b88a', [
+    ['Aster', 1, 0, -9],
+    ['Tamar', 11, 7, 19, '', 2.1],
+    ['Orris', 12, 0, 6],
+    ['Vesper', 10, 11, -26, 'saturate(1.45) hue-rotate(-12deg)', 1.84],
+    ['Cyrene', 3, 0, -15],
+  ]],
+  ['Saturnian', '#f1d9a0', [
+    ['Aurelia', 10, 5, -17, '', 2.35],
+    ['Solis', 12, 0, 12, 'hue-rotate(19deg) saturate(.84) brightness(1.08)'],
+    ['Melia', 3, 2, 23, 'sepia(.68) saturate(1.35)', 2.05],
+    ['Talos', 1, 14, -8, 'sepia(.58) hue-rotate(6deg) saturate(1.1)', 2.32],
+    ['Ione', 6, 0, -21, 'grayscale(1) sepia(.7) saturate(1.42)'],
+  ]],
+  ['Methane-rich', '#81d7ec', [
+    ['Neris', 5, 0, -12],
+    ['Thale', 2, 1, 25, '', 1.92],
+    ['Pelagos', 8, 0, 5],
+    ['Calder', 4, 3, -16, '', 2.17],
+    ['Mira', 6, 0, 17],
+  ]],
+  ['Sulfurous', '#ed9870', [
+    ['Cinder', 7, 4, -23, '', 1.98],
+    ['Rhea', 1, 0, 17, 'hue-rotate(-23deg) saturate(1.4) brightness(.92)'],
+    ['Oran', 12, 13, 10, 'saturate(2.1) contrast(1.13)', 2.08],
+    ['Pyra', 7, 0, -6, 'hue-rotate(20deg) saturate(1.25)'],
+    ['Ferros', 11, 9, -29, 'hue-rotate(-16deg) saturate(1.85) brightness(.83)', 2.02],
+  ]],
+  ['Hazy', '#c1d0de', [
+    ['Veil', 6, 10, 15, 'saturate(.17) brightness(1.13)', 2.22],
+    ['Cirrus', 9, 0, -7],
+    ['Alba', 5, 6, -25, 'grayscale(.91) sepia(.18) brightness(1.16)', 2.14],
+    ['Nacre', 11, 0, 21, 'saturate(.27) contrast(.75) brightness(1.23)'],
+    ['Stratus', 4, 8, -11, 'saturate(.25) contrast(.88)', 2.35],
+  ]],
+  ['Exotic', '#c8a2ef', [
+    ['Lyra', 2, 0, 13, 'hue-rotate(65deg) saturate(.76)'],
+    ['Viridia', 5, 12, -21, 'hue-rotate(-46deg) saturate(1.14)', 1.88],
+    ['Amaranth', 3, 0, -16, 'hue-rotate(240deg) saturate(1.95)'],
+    ['Nyx', 8, 15, 20, 'hue-rotate(43deg) saturate(.8)', 2.74],
+    ['Eos', 9, 16, -13, 'hue-rotate(112deg) saturate(1.34)', 2.46],
+  ]],
+];
+</script>
+<script>
+const $ = selector => document.querySelector(selector);
+const pad = number => String(number).padStart(2,'0');
+const planets = families.flatMap(([family,tone,rows]) =>
+  rows.map(([name,base,ring,tilt,grade='',radius=1]) => ({family,tone,name,base,ring,tilt,grade,radius}))
+);
+const modes = {
+  gallery: ['Gallery', '30 designs across six atmospheric families. Select a planet to inspect it.'],
+  moon: ['Moon view', 'Approximate view from a moon near the ring plane. Rings appear nearly edge-on.'],
+  source: ['Source art', 'Original globe textures, without color changes, lighting, tilt or rings.'],
+};
+const saved = new Set();
+const storageKey = 'astra-extera.parent-planets.v1';
+try {
+  for (const name of JSON.parse(localStorage.getItem(storageKey) || '[]')) {
+    const index = planets.findIndex(p => p.name === name);
+    if (index >= 0) saved.add(index);
+  }
+} catch { /* Local file storage may be disabled. */ }
+let filtered = false;
+let current = 0;
+const dialog = $('dialog');
+
+function drawPlanet(stage, planet) {
+  const {base,ring,tilt,grade,radius,tone} = planet;
+  const globe = art['gas-giant-'+pad(base)];
+  const width = ring ? 92 / radius : 58;
+  stage.className = 'stage';
+  stage.setAttribute('aria-hidden','true');
+  stage.style.cssText = `--tilt:${tilt}deg;--grade:${grade || 'none'};--size:${width}%;
+    --disc:${100/globe.disc_fraction}%;--halo:${tone}52`;
+  const disc = document.createElement('span');
+  disc.className = 'globe';
+  const img = new Image();
+  img.alt = '';
+  img.src = globe.src;
+  disc.append(img);
+  stage.replaceChildren(disc);
+  if (!ring) return;
+
+  // Clip in ring coordinates before rotating, so the rear half always passes behind the globe.
+  const band = art['ring-'+pad(ring)];
+  stage.style.setProperty('--span', 46/band.outer_radius_fraction+'%');
+  stage.style.setProperty('--open', .28/band.baked_openness);
+  stage.style.setProperty('--edge', .03/band.baked_openness);
+  const back = new Image();
+  back.alt = '';
+  back.className = 'orbit back';
+  back.src = band.src;
+  const front = back.cloneNode();
+  front.className = 'orbit front';
+  stage.prepend(back);
+  stage.append(front);
+}
+
+const tiles = planets.map((planet,i) => {
+  let group = document.getElementById(planet.family);
+  if (!group) {
+    const section = document.createElement('section');
+    section.style.setProperty('--tone',planet.tone);
+    section.innerHTML = `<h2>${planet.family}</h2><div class="grid" id="${planet.family}"></div>`;
+    $('#families').append(section);
+    group = section.lastElementChild;
+  }
+  const tile = document.createElement('article');
+  tile.innerHTML = `
+    <button class="tile">
+      <span class="stage"></span>
+      <span class="title"><span class="num">${pad(i+1)}</span>${planet.name}</span>
+      <span class="meta">Globe ${pad(planet.base)} · ${planet.ring ? 'Ring '+pad(planet.ring) : 'No rings'}</span>
+    </button>
+    <button class="star" aria-label="Shortlist ${planet.name}" aria-pressed="false">☆</button>`;
+  drawPlanet(tile.querySelector('.stage'), planet);
+  tile.querySelector('.tile').onclick = () => {
+    inspect(i);
+    dialog.showModal();
+  };
+  tile.querySelector('.star').onclick = () => toggleSaved(i);
+  group.append(tile);
+  return tile;
+});
+
+function setMode(container,mode) {
+  container.dataset.mode = mode;
+  for (const button of container.querySelectorAll('.views button')) {
+    button.setAttribute('aria-pressed',button.dataset.mode === mode);
+  }
+  if (container === $('main')) $('#hint').textContent = modes[mode][1];
+}
+for (const container of [$('main'), dialog]) {
+  for (const [mode,[label]] of Object.entries(modes)) {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.dataset.mode = mode;
+    button.onclick = () => setMode(container,mode);
+    container.querySelector('.views').append(button);
+  }
+  setMode(container,'gallery');
+}
+
+function inspect(i,mode=$('main').dataset.mode) {
+  current = i;
+  const p = planets[i];
+  $('#family').textContent = p.family;
+  $('#family').style.color = p.tone;
+  $('#name').textContent = pad(i+1)+' · '+p.name;
+  $('#detailText').textContent = [
+    'gas-giant-'+pad(p.base)+'.png',
+    p.grade ? 'Adjusted palette' : 'Original palette',
+    p.ring ? 'ring-'+pad(p.ring)+'.png' : 'No rings',
+    p.tilt+'° roll'
+  ].join('  ·  ');
+  drawPlanet($('#large'),p);
+  setMode(dialog,mode);
+  updateActions();
+}
+function cycle(step) {
+  let i = current;
+  do {
+    i = (i+step+planets.length)%planets.length;
+  } while (tiles[i].hidden);
+  inspect(i,dialog.dataset.mode);
+}
+function updateActions() {
+  $('#save').textContent = saved.has(current) ? '★ Shortlisted' : '☆ Shortlist';
+  $('#save').setAttribute('aria-pressed',saved.has(current));
+  $('#prev').disabled = $('#next').disabled = filtered && saved.size === 1;
+}
+function updateList() {
+  $('.filter').disabled = !saved.size;
+  $('.filter').textContent = '★ Shortlist ('+saved.size+')';
+  $('.filter').setAttribute('aria-pressed',filtered);
+  tiles.forEach((tile,i) => {
+    tile.hidden = filtered && !saved.has(i);
+    const star = tile.querySelector('.star');
+    star.textContent = saved.has(i) ? '★' : '☆';
+    star.setAttribute('aria-pressed',saved.has(i));
+  });
+  for (const section of document.querySelectorAll('section')) {
+    section.hidden = !section.querySelector('article:not([hidden])');
+  }
+  updateActions();
+}
+function toggleSaved(i) {
+  if (saved.has(i)) saved.delete(i);
+  else saved.add(i);
+  try {
+    localStorage.setItem(storageKey,JSON.stringify([...saved].map(index => planets[index].name)));
+  } catch { /* The shortlist still works for this session. */ }
+  if (!saved.size) filtered = false;
+  updateList();
+  if (dialog.open && tiles[current].hidden) cycle(1);
+}
+updateList();
+$('.filter').onclick = () => { filtered = !filtered; updateList(); };
+$('#save').onclick = () => toggleSaved(current);
+$('#close').onclick = () => dialog.close();
+$('#prev').onclick = () => cycle(-1);
+$('#next').onclick = () => cycle(1);
+dialog.onkeydown = event => {
+  if (event.key === 'ArrowLeft') cycle(-1);
+  if (event.key === 'ArrowRight') cycle(1);
+};
+
+// Sparse, repeatable background, independent of the planet artwork.
+const stars = $('#stars');
+new ResizeObserver(() => {
+  stars.width = document.documentElement.clientWidth;
+  stars.height = $('main').offsetHeight;
+  const ctx = stars.getContext('2d');
+  let seed = 37;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  ctx.fillStyle = '#d6e7ff';
+  for (let i=0; i<stars.width*stars.height/2200; i++) {
+    ctx.globalAlpha = .09 + .4 * random();
+    ctx.beginPath();
+    ctx.arc(random()*stars.width,random()*stars.height,.22+.75*random(),0,2*Math.PI);
+    ctx.fill();
+  }
+}).observe($('main'));
+</script>
+</html>
