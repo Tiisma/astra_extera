@@ -211,10 +211,12 @@ the giant crosses the sun — in `NearBodyLight` and `NearBodyLightController`, 
 source: `NearBodyLightExport` builds a `NearBodyLightSource` from the same `ParentGiant` the
 renderer draws, and `AstraTerraWorldBridge` publishes it. Two details are load-bearing:
 
-- The published diameter is `AngularDiameterDeg * DiscFraction` — the globe, not the ringed face. A
-  locked moon sits inside its giant's ring plane and sees the rings edge-on, where they neither
-  light nor eclipse; passing the drawn face through would over-eclipse by the ring margin, which on
-  a heavily ringed giant is more than a factor of two in diameter.
+- `NearBody.GlobeAngularDiameterDeg` converts the projected disc fraction through the tangent
+  of the half-angle. The render catalog and the light source use this same diameter. When
+  AstraTerra supports separate rings, both sides also receive the ring geometry and sibling
+  orbits. The light controller samples the solar disc during possible contacts. The server
+  needs no pixels. The shadow model uses the optical depth and main division of the ring,
+  so fine gaps in the PNG do not individually modulate the light on the ground.
 - The giant is authored at declination ≈ 0 (`NearSky`, up to the orbit's own inclination), because a
   locked regular satellite orbits in its giant's equatorial plane. That is what makes eclipse
   seasons possible at all, and it is the same geometry `RingOpennessFromMoon` already assumes.
@@ -354,8 +356,11 @@ manifest ID. Both caches assume that data under a seed or asset ID is immutable.
 ### Near bodies and the moon
 
 `NearSky.Author` produces geometry records. `NearBodyExport` chooses client assets and converts them
-to AstraTerra `NearBodyEntry` records. `BodyFacePainter` and `CelestialFaceComposer` composite the
-selected planet, ring, and moon images before AstraTerra applies per-frame lighting and overlap.
+to AstraTerra `NearBodyEntry` records. Each moon has its own disc. A renderer that exposes
+`NearBodyFace.WithRing` receives a separate annulus with the planet's physical radii, optical
+depth and division. The renderer tests the eye ray for transits and the solar ray for shadows.
+The globe and ring can shade each other, and siblings can enter or cast a shadow. The
+composite path remains available for portraits and older versions of AstraTerra.
 
 `NearBodyCatalog.HidesVanillaMoon` is always true, including on planet worlds generated with no moon.
 AstraTerra's `MoonArt` selection cannot restore the Vintage Story disc while this catalog is active.
@@ -383,14 +388,23 @@ not anchored to the ground.
 ## Assets and handbook
 
 [`assets/astraextera/config/celestial-textures.json`](../assets/astraextera/config/celestial-textures.json)
-lists 12 giant, 54 moon, and 16 ring images under `assets/astraextera/textures/celestial/`. The loader
-uses snake-case JSON names and selects art deterministically by authored color and seed. It validates
-missing and nonsquare images at load time, but does not currently reject an unexpected manifest
-`schema_version`. If an image cannot be used, body painting falls back to a flat generated disc.
+lists 12 giant, 54 moon, and 16 ring images under `assets/astraextera/textures/celestial/`.
+The server reads a copy of this manifest embedded at build time. For newly authored giants,
+`GiantAtmosphere` draws a family and a compatible texture from an independent random stream.
+The weights are Jovian 30%, Saturnian 20%, methane-rich 15%, sulfurous 15%, hazy 10%, and
+exotic 10%. These are artistic choices independent of the orbital role. The placement stores
+the texture ID, target color, contrast, saturation, and rim strength. A placement without an
+atmosphere keeps its old globe through the historical color lookup in `SavedGlobe`.
 
-`make celestial-textures` runs `tools/celestial-textures/prepare.py` against the repository's source
-art. The generated PNGs and manifest are build inputs and are committed. This tool is not part of
-game startup.
+The client applies the palette to a copy of the PNG. The galaxy panel and Astrolabe use
+the same static portrait with an open view of the rings. The sky uses the viewing angle
+from the moon. `PlanetRendering` detects the additional AstraTerra capabilities at runtime.
+Older clients keep a composite disc and their original Astrolabe. Dynamic ring and sibling
+shadows require the updated renderer. Run compatible builds on both sides for matching light.
+
+`make celestial-textures` rebuilds the images and manifest. To measure existing PNGs without
+regenerating them, run `python3 tools/celestial-textures/prepare.py --colours-only`. Use
+`--check-colours` to check the alpha-weighted means. Rebuild the mod after a manifest change.
 
 The AstraExtera handbook page is an asset in AstraTerra's `astraterra` category. Its visible strings
 live in `assets/astraextera/lang/en.json`. Keep item instructions in AstraTerra's handbook; the
