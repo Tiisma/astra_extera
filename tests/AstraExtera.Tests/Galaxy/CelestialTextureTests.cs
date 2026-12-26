@@ -1,4 +1,7 @@
 using AstraExtera.Galaxy;
+using AstraExtera.Client;
+using AstraExtera.Sync;
+using AstraTerra.Astronomy;
 using Xunit;
 
 namespace AstraExtera.Tests.Galaxy;
@@ -294,6 +297,121 @@ public sealed class CelestialTextureTests
         }
 
         File.WriteAllBytes(path, RgbPng.Encode(face.Size, face.Size, rgb));
+    }
+
+    [Fact]
+    public void Every_manifest_colour_is_the_alpha_weighted_mean_of_the_shipped_png()
+    {
+        foreach (var texture in LoadManifest().Textures)
+        {
+            var pixels = Source(texture).Pixels;
+            long red = 0, green = 0, blue = 0, weight = 0;
+            foreach (var pixel in pixels)
+            {
+                var alpha = CelestialFaceComposer.Alpha(pixel);
+                weight += alpha;
+                red += alpha * CelestialFaceComposer.Red(pixel);
+                green += alpha * CelestialFaceComposer.Green(pixel);
+                blue += alpha * CelestialFaceComposer.Blue(pixel);
+            }
+            Assert.True(weight > 0);
+            Assert.InRange(Math.Abs(texture.Red - red / (255.0 * weight)), 0, .000051);
+            Assert.InRange(Math.Abs(texture.Green - green / (255.0 * weight)), 0, .000051);
+            Assert.InRange(Math.Abs(texture.Blue - blue / (255.0 * weight)), 0, .000051);
+        }
+    }
+
+    [Fact]
+    public void Saved_globes_keep_their_original_lookup_but_new_worlds_reach_the_full_library()
+    {
+        var manifest = LoadManifest();
+        var legacy = Face(.95f, .895f, .8f, .63f, .39f, .24f);
+        Assert.Equal("gas-giant-09", manifest.SavedGlobe(legacy, 42)!.Id);
+        var ids = new HashSet<string>();
+        var families = new Dictionary<AtmosphericFamily, int>();
+        for (var seed = 1; seed <= 1200; seed++)
+        {
+            var placement = GalaxyGenerator.Generate(seed, new GalaxyConstraints(WorldKindConstraint.Moon));
+            var appearance = placement.System.ParentGiantAppearance!;
+            var air = Assert.IsType<GiantAtmosphere>(appearance.Atmosphere);
+            var selected = manifest.SavedGlobe(appearance, seed);
+            Assert.Equal(air.TextureId, selected!.Id);
+            ids.Add(selected.Id);
+            families[air.Family] = families.GetValueOrDefault(air.Family) + 1;
+            if (seed > 30) continue;
+            var restored = GalaxyPlacementCodec.FromUtf8(GalaxyPlacementCodec.ToUtf8(placement));
+            Assert.Equal(appearance, restored.System.ParentGiantAppearance);
+            Assert.Equal(air, GalaxyGenerator.Generate(seed, new GalaxyConstraints(WorldKindConstraint.Moon))
+                .System.ParentGiantAppearance!.Atmosphere);
+            var catalog = LocalSystemSky.Author(placement);
+            for (var i = 0; i < catalog.Planets.Count; i++)
+            {
+                if (placement.System.Companions[i].Appearance?.Atmosphere is not { } tint) continue;
+                Assert.Equal(tint.Red, catalog.Planets[i].TintR, 5);
+                Assert.Equal(tint.Green, catalog.Planets[i].TintG, 5);
+                Assert.Equal(tint.Blue, catalog.Planets[i].TintB, 5);
+            }
+        }
+        Assert.Equal(12, ids.Count);
+        Assert.Equal(6, families.Count);
+        Assert.All(families.Values, count => Assert.InRange(count, 60, 440));
+    }
+
+    [Fact]
+    public void Grading_preserves_coverage_and_leaves_the_cached_png_untouched()
+    {
+        var manifest = LoadManifest();
+        var rng = new SplitMix64(888);
+        var appearance = GiantAppearances.Sample(ref rng, CompanionRole.ShepherdGiant, 180);
+        var texture = manifest.SavedGlobe(appearance, 888)!;
+        var source = Source(texture);
+        var original = source.Pixels.ToArray();
+        var processed = appearance.Atmosphere!.Apply(source, texture);
+        Assert.Equal(original, source.Pixels);
+        Assert.NotEqual(original, processed.Pixels);
+        Assert.Equal(original.Select(CelestialFaceComposer.Alpha), processed.Pixels.Select(CelestialFaceComposer.Alpha));
+        var noRim = (appearance.Atmosphere with { Rim = 0 }).Apply(source, texture);
+        Assert.NotEqual(noRim.Pixels, processed.Pixels);
+        var center = source.Size * (source.Size + 1) / 2;
+        Assert.Equal(noRim.Pixels[center], processed.Pixels[center]);
+    }
+
+    private sealed class Artwork : ICelestialTextures
+    {
+        public CelestialTextureManifest Manifest { get; } = LoadManifest();
+        public CelestialSource? Load(CelestialTexture? texture) => texture is null ? null : Source(texture);
+    }
+
+    [Fact]
+    public void Shipped_globe_and_eclipse_source_agree_with_or_without_the_separate_ring_api()
+    {
+        var placement = GalaxyGenerator.Generate(123, new GalaxyConstraints(WorldKindConstraint.Moon,
+            ParentGiantRings: PresenceConstraint.Required));
+        var parent = placement.System.ParentGiantAppearance!;
+        var catalog = NearBodyExport.Build(placement, new Artwork());
+        var giant = catalog.Bodies.Single(b => b.Kind == NearBodyKind.ParentPlanet);
+        var light = NearBodyLightExport.BuildLightSource(placement)!;
+        var expected = NearSky.AngularDiameterDeg(LocalSystem.GiantRadiusEarthRadii(
+            placement.System.ParentGiantMassEarth!.Value), placement.System.MoonOrbitalDistanceEarthRadii!.Value);
+        Assert.Equal(expected, light.AngularDiameterDeg, 8);
+        var angle = Math.Atan(Math.Tan(giant.AngularDiameterDeg * Math.PI / 360) * giant.Face.DiscFraction);
+        Assert.Equal(expected, angle * 360 / Math.PI, 8);
+        Assert.Contains(giant.Face.RgbaPixels, p => CelestialFaceComposer.Alpha(p) == 255);
+        if (typeof(NearBodyFace).GetProperty("Ring") is { } ring)
+        {
+            Assert.NotNull(ring.GetValue(giant.Face));
+            Assert.Equal(CelestialFaceComposer.FaceMargin, giant.Face.DiscFraction);
+            var portrait = Assert.IsType<NearBodyFace>(typeof(NearBodyEntry).GetProperty("Portrait")!.GetValue(giant));
+            Assert.Equal(parent.Atmosphere!.Label, typeof(NearBodyFace).GetProperty("Atmosphere")!.GetValue(portrait));
+            var geometry = Assert.IsType<NearBodyCatalog>(typeof(NearBodyLightSource).GetProperty("EclipseGeometry")!.GetValue(light));
+            Assert.Equal(catalog.Bodies.Count, geometry.Bodies.Count);
+            Assert.All(geometry.Bodies, b => Assert.Empty(b.Face.RgbaPixels));
+            Assert.NotNull(ring.GetValue(geometry.Bodies[0].Face));
+        }
+        else
+        {
+            Assert.Equal(CelestialFaceComposer.FaceMargin / parent.Ring!.OuterRadiusPlanetRadii, giant.Face.DiscFraction, 8);
+        }
     }
 
     private static int Painted(CelestialFace face)

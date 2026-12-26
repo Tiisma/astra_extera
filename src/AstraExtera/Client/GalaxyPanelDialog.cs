@@ -46,6 +46,7 @@ public sealed class GalaxyPanelDialog : GuiDialog
     private readonly LocalSystemSky localSky;
     private readonly double factsHeight;
 
+    private readonly CelestialTextureLibrary textures;
     private ElementBounds factsBounds = null!;
     private double scrollOffset;
     private byte[]? sky;
@@ -55,6 +56,7 @@ public sealed class GalaxyPanelDialog : GuiDialog
         : base(capi)
     {
         ArgumentNullException.ThrowIfNull(authored);
+        textures = new CelestialTextureLibrary(capi);
         placement = authored.Placement;
         starField = authored.StarField;
         localSky = authored.LocalSky;
@@ -156,7 +158,7 @@ public sealed class GalaxyPanelDialog : GuiDialog
         => GalaxyPanelPainter.PaintFacts(ctx, currentBounds, placement, starField, localSky, scrollOffset);
 
     private void OnDrawFigures(Context ctx, ImageSurface surface, ElementBounds currentBounds)
-        => GalaxyPanelPainter.PaintFigures(ctx, currentBounds, placement, sky, localSky);
+        => GalaxyPanelPainter.PaintFigures(ctx, currentBounds, placement, sky, localSky, textures);
 
     public override void Dispose()
     {

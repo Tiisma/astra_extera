@@ -137,7 +137,8 @@ public static class GalaxyPanelPainter
         ElementBounds bounds,
         GalaxyPlacement placement,
         byte[]? sky,
-        LocalSystemSky? localSky = null)
+        LocalSystemSky? localSky = null,
+        CelestialTextureLibrary? textures = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(bounds);
@@ -159,7 +160,7 @@ public static class GalaxyPanelPainter
         PaintEdgeOn(ctx, placement);
         PaintLocalSystem(ctx, placement, ZoneX, zoneView: true);
         PaintLocalSystem(ctx, placement, SystemX, zoneView: false);
-        PaintPortraits(ctx, placement, localSky);
+        PaintPortraits(ctx, placement, localSky, textures);
 
         ctx.Restore();
     }
@@ -573,7 +574,8 @@ public static class GalaxyPanelPainter
     /// the tilt they run, and its moons. The same layout <see cref="PlanetPortraitSvg"/> draws for
     /// the preview page, scaled into whatever the figure column has left below the system figures.
     /// </summary>
-    private static void PaintPortraits(Context ctx, GalaxyPlacement placement, LocalSystemSky? localSky)
+    private static void PaintPortraits(Context ctx, GalaxyPlacement placement, LocalSystemSky? localSky,
+        CelestialTextureLibrary? textures)
     {
         var portraits = PlanetPortraits.Layout(placement.System);
         if (portraits.Count == 0)
@@ -598,7 +600,7 @@ public static class GalaxyPanelPainter
 
         for (var i = 0; i < portraits.Count; i++)
         {
-            PaintPortrait(ctx, portraits[i], i < names.Count ? names[i] : null);
+            PaintPortrait(ctx, portraits[i], i < names.Count ? names[i] : null, textures, placement.WorldSeed);
         }
 
         ctx.Restore();
@@ -606,7 +608,8 @@ public static class GalaxyPanelPainter
         Frame(ctx, PortraitX, PortraitY, PortraitWidth, PortraitHeight);
     }
 
-    private static void PaintPortrait(Context ctx, PlanetPortrait portrait, string? name)
+    private static void PaintPortrait(Context ctx, PlanetPortrait portrait, string? name,
+        CelestialTextureLibrary? textures, long seed)
     {
         var cx = portrait.Cx;
         var cy = portrait.Cy;
@@ -615,16 +618,34 @@ public static class GalaxyPanelPainter
 
         PaintPortraitMoons(ctx, portrait);
 
-        if (ring is not null && portrait.HasRing)
+        if (textures is not null && portrait.Appearance is { } appearance)
         {
-            PaintPortraitRing(ctx, portrait, ring, front: false);
+            var face = BodyFacePainter.Portrait(textures, appearance, seed);
+            var data = new byte[face.RgbaPixels.Length * 4];
+            for (var i = 0; i < face.RgbaPixels.Length; i++)
+            {
+                var pixel = face.RgbaPixels[i];
+                var alpha = CelestialFaceComposer.Alpha(pixel);
+                data[4 * i] = (byte)(CelestialFaceComposer.Blue(pixel) * alpha / 255);
+                data[4 * i + 1] = (byte)(CelestialFaceComposer.Green(pixel) * alpha / 255);
+                data[4 * i + 2] = (byte)(CelestialFaceComposer.Red(pixel) * alpha / 255);
+                data[4 * i + 3] = (byte)alpha;
+            }
+            using var surface = new ImageSurface(data, Format.Argb32, face.Size, face.Size, face.Size * 4);
+            var half = disc / face.DiscFraction;
+            ctx.Save();
+            ctx.Translate(cx - half, cy - half);
+            ctx.Scale(2 * half / face.Size, 2 * half / face.Size);
+            ctx.SetSourceSurface(surface, 0, 0);
+            ctx.Paint();
+            ctx.Restore();
+            ShadeDisc(ctx, portrait);
         }
-
-        PaintPortraitDisc(ctx, portrait);
-
-        if (ring is not null && portrait.HasRing)
+        else
         {
-            PaintPortraitRing(ctx, portrait, ring, front: true);
+            if (ring is not null && portrait.HasRing) PaintPortraitRing(ctx, portrait, ring, front: false);
+            PaintPortraitDisc(ctx, portrait);
+            if (ring is not null && portrait.HasRing) PaintPortraitRing(ctx, portrait, ring, front: true);
         }
 
         var labelY = cy + disc + PlanetPortraits.RingRise(portrait) + 13.0;

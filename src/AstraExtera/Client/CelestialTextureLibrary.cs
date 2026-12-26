@@ -4,6 +4,12 @@ using Vintagestory.API.Common;
 
 namespace AstraExtera.Client;
 
+public interface ICelestialTextures
+{
+    CelestialTextureManifest Manifest { get; }
+    CelestialSource? Load(CelestialTexture? texture);
+}
+
 /// <summary>
 /// Loads the shipped celestial artwork and hands it out as plain pixels.
 /// </summary>
@@ -19,7 +25,7 @@ namespace AstraExtera.Client;
 /// Jupiter, and left-premultiplied pixels give rings that darken as they fade.
 /// </para>
 /// </remarks>
-public sealed class CelestialTextureLibrary
+public sealed class CelestialTextureLibrary : ICelestialTextures
 {
     private readonly ICoreClientAPI api;
     private readonly Dictionary<string, CelestialSource> loaded = new(StringComparer.Ordinal);

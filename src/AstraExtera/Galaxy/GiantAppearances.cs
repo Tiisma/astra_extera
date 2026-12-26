@@ -33,7 +33,12 @@ public static class GiantAppearances
         double massEarth,
         PresenceConstraint rings = PresenceConstraint.Any)
     {
+        // Fork before ring constraints or storms consume a variable number of draws.
+        var fork = rng;
+        var art = new SplitMix64(unchecked((long)fork.NextUInt64()) ^ 0x434C4F554453L);
         var obliquity = SampleObliquity(ref rng);
+        // Retain the historical band and storm draws to preserve the rest of the system
+        // for a given seed. Author replaces their colours from the chosen artwork below.
         var (light, dark) = SampleBandColors(ref rng, role);
         var rotationHours = role == CompanionRole.OuterIceGiant
             ? rng.NextRange(14.0, 20.0)
@@ -45,7 +50,7 @@ public static class GiantAppearances
         bandCount += rng.NextInt(-1, 2);
         bandCount = Math.Clamp(bandCount, 3, 17);
 
-        return new GiantAppearance(
+        var giant = new GiantAppearance(
             obliquity,
             Retrograde: rng.NextBool(0.12),
             rotationHours,
@@ -59,6 +64,7 @@ public static class GiantAppearances
             dark.B,
             SampleStorm(ref rng, role, bandCount, light, dark),
             SampleRing(ref rng, role, massEarth, rings));
+        return GiantAtmosphere.Author(giant, art);
     }
 
     /// <summary>

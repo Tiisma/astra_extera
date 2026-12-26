@@ -30,11 +30,8 @@ public sealed record CelestialTexture(
 /// </summary>
 /// <remarks>
 /// <para>
-/// The generator authors a giant before anything has been drawn: a mass, an obliquity, cloud-deck
-/// colours, a ring of a certain composition. The artwork is fixed and finite. This is the seam
-/// between them -- it picks the picture whose own colour is nearest what the generator asked for, so
-/// an ice giant authored deep blue gets a blue world rather than a random one, and a save always
-/// gets the same picture for the same body.
+/// New placements name a texture. Composition selects the rings independently. The colour
+/// matcher also serves as a fallback for incomplete asset packs.
 /// </para>
 /// <para>
 /// Pure: the manifest is JSON and the choice is arithmetic, so both can be tested without a game.
@@ -69,11 +66,16 @@ public sealed record CelestialTextureManifest(int SchemaVersion, IReadOnlyList<C
         => JsonSerializer.Deserialize<CelestialTextureManifest>(utf8, Options) ?? Empty;
 
     /// <summary>
-    /// The picture for a giant the generator authored: the one whose colour sits closest to the
-    /// cloud decks it was given, with the seed breaking ties so a save keeps the same world.
+    /// Resolve the stored ID first. If it is unavailable, match the cloud colours instead.
     /// </summary>
     public CelestialTexture? PickGiant(GiantAppearance? appearance, long seed)
     {
+        if (appearance?.Atmosphere is { } atmosphere &&
+            Giants.FirstOrDefault(t => t.Id == atmosphere.TextureId) is { } chosen)
+        {
+            return chosen;
+        }
+
         var wanted = appearance is null
             ? (0.62f, 0.55f, 0.45f)
             : (
@@ -82,6 +84,29 @@ public sealed record CelestialTextureManifest(int SchemaVersion, IReadOnlyList<C
                 (appearance.BandLightB * 0.6f) + (appearance.BandDarkB * 0.4f));
 
         return PickNearest(Giants, wanted, seed);
+    }
+
+    // Pre-atmosphere saves stored band colours but no ID. Reproduce the original lookup once
+    // per load, including its obsolete measurements, then resolve that ID in the real artwork.
+    public CelestialTexture? SavedGlobe(GiantAppearance? appearance, long seed)
+    {
+        if (appearance?.Atmosphere is not null || appearance is null)
+        {
+            return PickGiant(appearance, seed);
+        }
+
+        (float R, float G, float B)[] legacy =
+        [
+            (.6914f,.541f,.4341f), (.2998f,.6044f,.7975f), (.5892f,.6084f,.4988f),
+            (.3265f,.5856f,.7166f), (.4284f,.7075f,.8089f), (.3906f,.7273f,.8475f),
+            (.1694f,.4877f,.8088f), (.3657f,.5471f,.6991f), (.7835f,.6311f,.5154f),
+            (.625f,.5089f,.4355f), (.7165f,.5496f,.4282f), (.5325f,.4092f,.5017f)
+        ];
+        var old = new CelestialTextureManifest(1, legacy.Select((c, i) =>
+            new CelestialTexture(FormattableString.Invariant($"gas-giant-{i+1:00}"), "", "giant",
+                c.R, c.G, c.B, 1, 0, 0, 0)).ToList());
+        var id = old.PickGiant(appearance, seed)?.Id;
+        return Giants.FirstOrDefault(t => t.Id == id) ?? PickGiant(appearance, seed);
     }
 
     /// <summary>

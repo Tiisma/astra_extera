@@ -59,7 +59,7 @@ public sealed class NearBodyLightExportTests
                 continue;
             }
 
-            Assert.Equal(giant.AngularDiameterDeg * giant.DiscFraction, source.AngularDiameterDeg, 9);
+            Assert.Equal(giant.GlobeAngularDiameterDeg, source.AngularDiameterDeg, 9);
             if (giant.DiscFraction < 1.0)
             {
                 seen++;

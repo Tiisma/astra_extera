@@ -21,7 +21,7 @@ namespace AstraExtera.Sync;
 /// </remarks>
 public static class NearBodyExport
 {
-    public static NearBodyCatalog Build(GalaxyPlacement placement, CelestialTextureLibrary textures)
+    public static NearBodyCatalog Build(GalaxyPlacement placement, ICelestialTextures textures)
     {
         ArgumentNullException.ThrowIfNull(placement);
         ArgumentNullException.ThrowIfNull(textures);
@@ -39,30 +39,28 @@ public static class NearBodyExport
                 ? BodyFacePainter.PaintGiant(textures, appearance, body.RingOpenness, placement.WorldSeed)
                 : BodyFacePainter.PaintMoon(textures, moonsByIndex[body.SourceIndex], placement.WorldSeed);
 
-            entries.Add(new NearBodyEntry(
-                body.Id,
-                body.DisplayName,
-                body.Role == NearBodyRole.ParentGiant ? NearBodyKind.ParentPlanet : NearBodyKind.Moon,
-                body.AngularDiameterDeg,
-                body.HourAngleDeg,
-                body.HourAngleRateDegPerDay,
-                body.DeclinationDeg,
-                body.Brightness,
-                face,
-                body.Orbit is { } orbit
-                    ? new NearBodyOrbit(
-                        orbit.AnchorHourAngleDeg,
-                        orbit.DistanceRatio,
-                        orbit.PhaseDeg,
-                        orbit.PhaseRateDegPerDay)
-                    : null,
-
-                // A moon of this world goes round the observer on a tilted circle; a sibling goes
-                // round the giant they both orbit. No body has both, and AstraTerra places whichever
-                // one it is given ahead of the flat hour angle beside it.
-                body.Track is { } track ? NearSky.ToAstraTerraTrack(track) : null));
+            var entry = Entry(body, face);
+            if (body.Role == NearBodyRole.ParentGiant && appearance is not null)
+            {
+                PlanetRendering.ParentPortrait?.SetValue(entry, BodyFacePainter.Portrait(textures, appearance, placement.WorldSeed));
+            }
+            entries.Add(entry);
         }
 
         return new NearBodyCatalog(NearBodyCatalog.CurrentSchemaVersion, HidesVanillaMoon: true, entries);
+    }
+
+    internal static NearBodyEntry Entry(NearBody body, NearBodyFace face)
+    {
+        // Convert back through the tangent plane. Padding, missing rings and separate ring
+        // layers must never change the globe's angular size or a transit contact.
+        var globeDiameter = body.GlobeAngularDiameterDeg;
+        var diameter = Math.Atan(Math.Tan(globeDiameter * Math.PI / 360) / face.DiscFraction) * 360 / Math.PI;
+        return new NearBodyEntry(body.Id, body.DisplayName,
+            body.Role == NearBodyRole.ParentGiant ? NearBodyKind.ParentPlanet : NearBodyKind.Moon,
+            diameter, body.HourAngleDeg, body.HourAngleRateDegPerDay, body.DeclinationDeg, body.Brightness, face,
+            body.Orbit is { } orbit ? new NearBodyOrbit(orbit.AnchorHourAngleDeg, orbit.DistanceRatio,
+                orbit.PhaseDeg, orbit.PhaseRateDegPerDay) : null,
+            body.Track is { } track ? NearSky.ToAstraTerraTrack(track) : null);
     }
 }

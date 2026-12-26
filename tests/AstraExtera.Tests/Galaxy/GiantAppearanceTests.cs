@@ -114,7 +114,12 @@ public sealed class GiantAppearanceTests
         {
             var system = GalaxyGenerator.Generate(seed).System;
             var portraits = PlanetPortraits.Layout(system);
-            Assert.Equal(system.Companions.Length, portraits.Count);
+            Assert.Equal(system.Companions.Length + (system.ParentGiantAppearance is null ? 0 : 1), portraits.Count);
+            if (system.ParentGiantAppearance is { } parent)
+            {
+                Assert.Same(parent, portraits[^1].Appearance);
+                Assert.Equal("Parent", portraits[^1].Label);
+            }
 
             var slotWidth = PlanetPortraits.ViewWidth / Math.Max(1, portraits.Count);
             foreach (var portrait in portraits)

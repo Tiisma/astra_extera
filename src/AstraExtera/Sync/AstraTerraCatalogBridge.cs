@@ -1,4 +1,5 @@
 using AstraExtera.Galaxy;
+using AstraExtera.Client;
 using AstraTerra;
 using AstraTerra.Observation;
 using Vintagestory.API.Common;
@@ -43,7 +44,7 @@ public sealed class AstraTerraCatalogBridge
     /// False when AstraTerra is absent or its astronomy is disabled. Nothing was published in that
     /// case, so a caller with more of the same sky to hand over should stop as well.
     /// </returns>
-    public bool Publish(GalaxySky sky)
+    public bool Publish(GalaxySky sky, CelestialTextureLibrary? textures = null)
     {
         ArgumentNullException.ThrowIfNull(sky);
         var astraTerra = api.ModLoader.GetModSystem<AstraTerraModSystem>();
@@ -67,7 +68,19 @@ public sealed class AstraTerraCatalogBridge
         // inherited figures should give a player: a disc whose owner never engraved one.
         FoundSkyDisc.Install(catalog);
 
-        astraTerra.ReplacePlanetCatalog(LocalSystemSkyExport.ToPlanetCatalog(sky.LocalSky));
+        var planets = LocalSystemSkyExport.ToPlanetCatalog(sky.LocalSky);
+        if (textures is not null && PlanetRendering.Portrait is { } portrait)
+        {
+            var companions = sky.Placement.System.Companions;
+            for (var i = 0; i < Math.Min(planets.Planets.Count, companions.Length); i++)
+            {
+                if (companions[i].Appearance is { } appearance)
+                {
+                    portrait.SetValue(planets.Planets[i], BodyFacePainter.Portrait(textures, appearance, sky.Placement.WorldSeed));
+                }
+            }
+        }
+        astraTerra.ReplacePlanetCatalog(planets);
         astraTerra.ReplaceCometCatalog(LocalSystemSkyExport.ToCometCatalog(sky.LocalSky));
         astraTerra.ReplaceMeteorShowers(LocalSystemSkyExport.ToMeteorShowers(sky.LocalSky));
 

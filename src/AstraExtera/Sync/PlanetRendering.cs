@@ -1,0 +1,27 @@
+using AstraExtera.Galaxy;
+using AstraTerra.Astronomy;
+
+namespace AstraExtera.Sync;
+
+/// <summary>Optional rendering extensions. Keep the mod loadable on the declared AstraTerra 0.13 floor.</summary>
+internal static class PlanetRendering
+{
+    private static readonly System.Reflection.MethodInfo? WithRing = typeof(NearBodyFace).GetMethod("WithRing",
+        [typeof(NearBodyFace), .. Enumerable.Repeat(typeof(double), 9)]);
+    internal static readonly System.Reflection.PropertyInfo? Portrait = typeof(PlanetEntry).GetProperty("Portrait");
+    internal static readonly System.Reflection.PropertyInfo? ParentPortrait = typeof(NearBodyEntry).GetProperty("Portrait");
+    internal static readonly System.Reflection.PropertyInfo? EclipseGeometry = typeof(NearBodyLightSource).GetProperty("EclipseGeometry");
+    internal static bool SeparateRings => WithRing is not null;
+
+    internal static NearBodyFace AddRing(NearBodyFace face, GiantAppearance? appearance, double openness,
+        CelestialSource? pixels = null, CelestialTexture? art = null)
+    {
+        if (WithRing is null || appearance?.Ring is not { } ring) return face;
+        // Geometry-only calls on the server never load the PNG.
+        var texture = new NearBodyFace(pixels?.Size ?? 0, pixels?.Pixels ?? [], 1);
+        return (NearBodyFace)WithRing.Invoke(face, [texture, art?.InnerRadiusFraction ?? 0d,
+            art?.OuterRadiusFraction ?? 0d, art?.BakedOpenness ?? 0d, ring.InnerRadiusPlanetRadii,
+            ring.OuterRadiusPlanetRadii, ring.DivisionRadiusPlanetRadii, ring.OpticalDepth, openness,
+            GiantAppearances.RingRollRadians(appearance)])!;
+    }
+}

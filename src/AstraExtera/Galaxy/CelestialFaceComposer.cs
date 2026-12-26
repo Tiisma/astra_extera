@@ -83,14 +83,14 @@ public static class CelestialFaceComposer
 
         if (drawsRing)
         {
-            DrawRing(pixels, size, ring!, ringRecord!, faceRadius, openness, rollRadians, front: false);
+            DrawRing(pixels, size, ring!, ringRecord!, authoredRing!, faceRadius, openness, rollRadians, front: false);
         }
 
-        DrawGlobe(pixels, size, globe, globeRadius);
+        DrawGlobe(pixels, size, globe, globeRadius, rollRadians);
 
         if (drawsRing)
         {
-            DrawRing(pixels, size, ring!, ringRecord!, faceRadius, openness, rollRadians, front: true);
+            DrawRing(pixels, size, ring!, ringRecord!, authoredRing!, faceRadius, openness, rollRadians, front: true);
         }
 
         BleedEdges(pixels, size, EdgeBleedPasses);
@@ -189,10 +189,12 @@ public static class CelestialFaceComposer
         }
     }
 
-    private static void DrawGlobe(int[] pixels, int size, CelestialSource globe, double globeRadius)
+    private static void DrawGlobe(int[] pixels, int size, CelestialSource globe, double globeRadius, double roll)
     {
         var half = size / 2.0;
         var sourceHalf = globe.Size / 2.0;
+        var cos = Math.Cos(roll);
+        var sin = Math.Sin(roll);
         var scale = sourceHalf * Math.Max(0.05, globe.DiscFraction) / Math.Max(1e-6, globeRadius);
         var top = (int)Math.Floor(half - globeRadius);
         var bottom = (int)Math.Ceiling(half + globeRadius);
@@ -203,7 +205,8 @@ public static class CelestialFaceComposer
             {
                 var dx = x + 0.5 - half;
                 var dy = y + 0.5 - half;
-                var sample = Sample(globe, sourceHalf + (dx * scale), sourceHalf + (dy * scale));
+                var sample = Sample(globe, sourceHalf + (dx * cos + dy * sin) * scale,
+                    sourceHalf + (dy * cos - dx * sin) * scale);
                 pixels[(y * size) + x] = Over(sample, pixels[(y * size) + x]);
             }
         }
@@ -214,6 +217,7 @@ public static class CelestialFaceComposer
         int size,
         CelestialSource ring,
         CelestialTexture record,
+        PlanetRing authored,
         double ringOuterPx,
         double openness,
         double rollRadians,
@@ -224,6 +228,9 @@ public static class CelestialFaceComposer
         var sourceOuter = Math.Max(1e-6, record.OuterRadiusFraction * ring.Size);
         var squash = Math.Max(record.BakedOpenness, 1e-4) / Math.Max(openness, MinOpenness);
         var scale = sourceOuter / Math.Max(1e-6, ringOuterPx);
+        var opening = Math.Max(openness, MinOpenness);
+        var inner = authored.InnerRadiusPlanetRadii;
+        var width = Math.Max(1e-6, authored.WidthPlanetRadii);
         var cos = Math.Cos(-rollRadians);
         var sin = Math.Sin(-rollRadians);
 
@@ -252,10 +259,25 @@ public static class CelestialFaceComposer
                     continue;
                 }
 
+                // Remap the PNG's annulus to the same radial limits as the live polar mesh.
+                var planeY = v / opening;
+                var distance = Math.Sqrt(u * u + planeY * planeY);
+                var radius = distance * authored.OuterRadiusPlanetRadii / ringOuterPx;
+                var t = (radius - inner) / width;
+                if (t < 0 || t > 1 || (authored.HasDivision &&
+                    Math.Abs(radius - authored.DivisionRadiusPlanetRadii) < width * .025))
+                {
+                    continue;
+                }
+
+                var sourceRadius = ring.Size * (record.InnerRadiusFraction +
+                    t * (record.OuterRadiusFraction - record.InnerRadiusFraction));
+                var radialScale = sourceRadius / Math.Max(distance, 1e-6);
+                share *= Math.Clamp(authored.OpticalDepth, 0, 1);
                 var sample = SampleAveraged(
                     ring,
-                    sourceHalf + (u * scale),
-                    sourceHalf + (v * squash * scale),
+                    sourceHalf + (u * radialScale),
+                    sourceHalf + (v * squash * radialScale),
                     squash * scale,
                     taps);
                 if (sample == 0)
