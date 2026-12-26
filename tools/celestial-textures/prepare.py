@@ -491,6 +491,16 @@ def prepare_ring(path: Path, size: int) -> tuple[Image.Image, RingRecord]:
     return canvas, record
 
 
+def measure_colours(manifest: dict, directory: Path) -> None:
+    """Measure the PNG the game loads. Transparent edge bleed must not affect the palette."""
+    for record in manifest["textures"]:
+        with Image.open(directory / record["file"]) as image:
+            pixels = np.asarray(image.convert("RGBA"), dtype=np.float64).reshape(-1, 4)
+        mean = np.average(pixels[:, :3], axis=0, weights=pixels[:, 3]) / 255
+        for channel, value in zip(("red", "green", "blue"), mean):
+            record[channel] = round(float(value), 4)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sheet", type=Path, default=Path("gas_giants.png"))
@@ -508,7 +518,20 @@ def main() -> None:
     parser.add_argument("--rings", type=Path, default=Path("ring_assets.zip"))
     parser.add_argument("--out", type=Path, default=Path("assets/astraextera/textures/celestial"))
     parser.add_argument("--manifest", type=Path, default=Path("assets/astraextera/config/celestial-textures.json"))
+    parser.add_argument("--colours-only", action="store_true", help="Refresh RGB values from shipped PNGs.")
+    parser.add_argument("--check-colours", action="store_true", help="Fail on stale manifest colours.")
     arguments = parser.parse_args()
+    if arguments.colours_only or arguments.check_colours:
+        original = arguments.manifest.read_text()
+        manifest = json.loads(original)
+        measure_colours(manifest, arguments.out)
+        if arguments.check_colours:
+            if manifest != json.loads(original):
+                raise SystemExit("Stale texture colours. Run prepare.py --colours-only")
+        else:
+            arguments.manifest.write_text(json.dumps(manifest, indent=2) + "\n")
+        return
+
 
     arguments.out.mkdir(parents=True, exist_ok=True)
     arguments.manifest.parent.mkdir(parents=True, exist_ok=True)
@@ -575,6 +598,7 @@ def main() -> None:
         "schema_version": 1,
         "textures": [asdict(record) for record in records],
     }
+    measure_colours(manifest, arguments.out)
     arguments.manifest.write_text(json.dumps(manifest, indent=2) + "\n")
     print(
         f"wrote {len(giants)} giants, {len(moons)} moons and "
