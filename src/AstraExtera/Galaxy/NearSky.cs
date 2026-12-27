@@ -94,7 +94,13 @@ public sealed record NearBody(
     double Brightness,
     double RingOpenness,
     SiblingOrbit? Orbit = null,
-    HomeMoonTrack? Track = null);
+    HomeMoonTrack? Track = null)
+{
+    // DiscFraction is a fraction of projected width, not of angle. A wide ring should
+    // never make the planet smaller in the sky or shorten its solar eclipse.
+    public double GlobeAngularDiameterDeg
+        => Math.Atan(Math.Tan(AngularDiameterDeg * Math.PI / 360) * DiscFraction) * 360 / Math.PI;
+}
 
 /// <summary>
 /// The near sky of the playable world: on a moon world the giant it orbits and its sibling moons,

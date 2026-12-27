@@ -226,7 +226,8 @@ public static class GalaxyFacts
     }
 
     private static string DescribeFace(GiantAppearance appearance)
-        => $"{appearance.BandCount} bands, {F(appearance.RotationPeriodHours)} h day, " +
+        => (appearance.Atmosphere is { } atmosphere ? $"{atmosphere.Label}, " : "")
+           + $"{appearance.BandCount} bands, {F(appearance.RotationPeriodHours)} h day, " +
            $"tipped {F(appearance.ObliquityDeg)} degrees{(appearance.Retrograde ? ", spinning backwards" : string.Empty)}";
 
     private static string DescribeRing(PlanetRing ring, GiantAppearance appearance)

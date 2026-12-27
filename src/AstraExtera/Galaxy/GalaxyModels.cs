@@ -158,6 +158,9 @@ public sealed record GiantAppearance(
     PlanetStorm? Storm,
     PlanetRing? Ring)
 {
+    // Absent in older placements, whose artwork follows the original selection rule.
+    public GiantAtmosphere? Atmosphere { get; init; }
+
     public bool HasRing => Ring is not null;
 
     public bool HasStorm => Storm is not null;

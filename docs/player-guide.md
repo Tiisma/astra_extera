@@ -168,6 +168,16 @@ hour or the season. It changes phase with the sun. Its rings appear almost edge-
 moon and rings share the giant's equatorial plane. Sibling moons can cross in front of the giant,
 pass behind it, or travel around the sky according to their relative orbits.
 
+New skies can have Jovian, Saturnian, methane-rich, sulfurous, hazy, or exotic giants.
+The galaxy panel shows the parent alongside the companion planets. A saved sky keeps its
+original globe. On updated AstraTerra builds the Astrolabe also shows a portrait of the
+selected giant, or the parent as a reference when reading a constellation or comet.
+
+Watch the shadow as a moon passes across the planet. Its position depends on the sunlight
+and can be offset from the moon. With separate ring rendering, the planet can darken a ring
+arc, the rings can shade the clouds, and a sibling can dim as it passes into shadow. Gaps
+in the main ring let sunlight through during a partial eclipse.
+
 Travelling east or west is the one thing that does move it, and only when `LongitudeAwareSun` is
 enabled. The giant is fixed to the ground, not to your sky, so walking east carries your horizon past
 it and it sinks westward at the same rate the sun does. Far enough around the world it sets and does

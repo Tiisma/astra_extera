@@ -62,22 +62,19 @@ public static class NearBodyLightExport
             return null;
         }
 
-        return new NearBodyLightSource(
-            // The globe, not the drawn face. A NearBody's angular diameter is the whole thing
-            // including its rings, and DiscFraction is the globe's share of it. Rings reflect light
-            // and cast shadow, but a locked moon sits inside its giant's ring plane and sees them
-            // edge-on, where they do neither in any amount worth modelling -- so passing the face
-            // through would over-light and over-eclipse by the ring margin, which on a heavily
-            // ringed giant is more than a factor of two.
-            AngularDiameterDeg: giant.AngularDiameterDeg * giant.DiscFraction,
-            giant.HourAngleDeg,
-            giant.DeclinationDeg,
-
-            // What the face is drawn at doubles as a bond albedo. They are not the same quantity --
-            // one is how bright to paint a disc, the other is how much light comes back off a
-            // sphere -- but a generated giant's authored brightness lands close enough to a real
-            // giant's albedo that a second number would be false precision.
-            Albedo: giant.Brightness);
+        var light = new NearBodyLightSource(giant.GlobeAngularDiameterDeg,
+            giant.HourAngleDeg, giant.DeclinationDeg, giant.Brightness);
+        if (PlanetRendering.EclipseGeometry is { } geometry)
+        {
+            var empty = new NearBodyFace(0, [], 1);
+            var appearance = placement.System.ParentGiantAppearance;
+            var art = CelestialTextureManifest.Shipped.PickRing(appearance?.Ring, placement.WorldSeed);
+            var parent = PlanetRendering.AddRing(empty, appearance, giant.RingOpenness, art: art);
+            var entries = bodies.Select(body => NearBodyExport.Entry(body,
+                body.Role == NearBodyRole.ParentGiant ? parent : empty)).ToArray();
+            geometry.SetValue(light, new NearBodyCatalog(NearBodyCatalog.CurrentSchemaVersion, true, entries));
+        }
+        return light;
     }
 
     /// <summary>

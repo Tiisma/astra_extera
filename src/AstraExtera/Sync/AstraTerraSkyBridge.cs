@@ -47,7 +47,7 @@ public sealed class AstraTerraSkyBridge
             return;
         }
 
-        if (!catalogBridge.Publish(sky))
+        if (!catalogBridge.Publish(sky, textures))
         {
             return;
         }

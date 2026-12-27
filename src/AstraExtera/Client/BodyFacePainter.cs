@@ -1,4 +1,5 @@
 using AstraExtera.Galaxy;
+using AstraExtera.Sync;
 using AstraTerra.Astronomy;
 
 namespace AstraExtera.Client;
@@ -9,10 +10,8 @@ namespace AstraExtera.Client;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The picture comes from the shipped artwork rather than from anything drawn here. What the
-/// generator authored still decides everything about it: which world is chosen -- the one whose
-/// colour is nearest the cloud decks it asked for -- how far the ring reaches, how open it is, and
-/// which way its line runs.
+/// The stored atmosphere selects and grades a shipped globe. The renderer receives a
+/// separate ring where supported. Static portraits and older clients use the composite.
 /// </para>
 /// <para>
 /// If the artwork is missing the body still gets a face, flat and in its authored colour, because a
@@ -40,33 +39,59 @@ public static class BodyFacePainter
     /// open from another planet and a knife edge from a moon that orbits inside their plane.
     /// </param>
     public static NearBodyFace PaintGiant(
-        CelestialTextureLibrary library,
+        ICelestialTextures library,
         GiantAppearance? appearance,
         double ringOpenness,
-        long worldSeed)
+        long worldSeed,
+        bool portrait = false)
+        => PaintGiant(library, appearance, ringOpenness, worldSeed, 1, portrait);
+
+    internal static NearBodyFace PaintGiant(
+        ICelestialTextures library,
+        GiantAppearance? appearance,
+        double ringOpenness,
+        long worldSeed,
+        double homePeriodDays,
+        bool portrait = false)
     {
         ArgumentNullException.ThrowIfNull(library);
         var manifest = library.Manifest;
-        var globe = library.Load(manifest.PickGiant(appearance, worldSeed));
-        if (globe is null)
+        var record = manifest.SavedGlobe(appearance, worldSeed);
+        var globe = library.Load(record);
+        if (globe is null || record is null)
         {
-            return ToFace(CelestialFaceComposer.Flat(GiantFaceSize, 0.78f, 0.68f, 0.52f));
+            return ToFace(CelestialFaceComposer.Flat(portrait ? 96 : GiantFaceSize,
+                appearance?.BandLightR ?? .78f, appearance?.BandLightG ?? .68f, appearance?.BandLightB ?? .52f));
         }
 
+        var source = globe;
+        globe = appearance?.Atmosphere?.Apply(globe, record) ?? globe;
         var ringRecord = manifest.PickRing(appearance?.Ring, worldSeed);
-        var face = CelestialFaceComposer.Compose(
-            globe,
-            library.Load(ringRecord),
-            ringRecord,
-            appearance?.Ring,
-            ringOpenness,
-            appearance is null ? 0.0 : GiantAppearances.RingRollRadians(appearance),
-            FaceSizeFor(globe.Size, appearance?.Ring));
+        var ring = library.Load(ringRecord);
+        var separate = !portrait && PlanetRendering.SeparateRings;
+        var roll = appearance is null ? 0 : GiantAppearances.RingRollRadians(appearance);
+        var face = ToFace(CelestialFaceComposer.Compose(globe, separate ? null : ring,
+            ringRecord, appearance?.Ring, ringOpenness, roll,
+            portrait ? 96 : separate ? GiantFaceSize : FaceSizeFor(globe.Size, appearance?.Ring)));
+        if (portrait && appearance?.Atmosphere is { } atmosphere)
+        {
+            typeof(NearBodyFace).GetProperty("Atmosphere")?.SetValue(face, atmosphere.Label);
+        }
 
-        return ToFace(face);
+        if (!portrait && appearance is not null)
+        {
+            face = PlanetRendering.AddSurfaceMap(face, appearance, source, record, worldSeed, homePeriodDays);
+        }
+
+        return separate && ring is not null
+            ? PlanetRendering.AddRing(face, appearance, ringOpenness, ring, ringRecord)
+            : face;
     }
 
-    public static NearBodyFace PaintMoon(CelestialTextureLibrary library, SystemMoon moon, long worldSeed)
+    public static NearBodyFace Portrait(ICelestialTextures library, GiantAppearance appearance, long seed)
+        => PaintGiant(library, appearance, GiantAppearances.RingOpenness(appearance), seed, portrait: true);
+
+    public static NearBodyFace PaintMoon(ICelestialTextures library, SystemMoon moon, long worldSeed)
     {
         ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(moon);

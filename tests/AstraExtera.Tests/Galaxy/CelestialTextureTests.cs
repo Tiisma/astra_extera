@@ -1,4 +1,7 @@
 using AstraExtera.Galaxy;
+using AstraExtera.Client;
+using AstraExtera.Sync;
+using AstraTerra.Astronomy;
 using Xunit;
 
 namespace AstraExtera.Tests.Galaxy;
@@ -35,6 +38,7 @@ public sealed class CelestialTextureTests
 
         foreach (var ring in manifest.Rings)
         {
+            Assert.Equal(64 * 4, ring.RadialRgba!.Length);
             Assert.InRange(ring.BakedOpenness, 0.02, 0.9);
             Assert.InRange(ring.OuterRadiusFraction, 0.2, 0.5);
             Assert.True(ring.InnerRadiusFraction < ring.OuterRadiusFraction);
@@ -294,6 +298,293 @@ public sealed class CelestialTextureTests
         }
 
         File.WriteAllBytes(path, RgbPng.Encode(face.Size, face.Size, rgb));
+    }
+
+    [Fact]
+    public void Every_manifest_colour_is_the_alpha_weighted_mean_of_the_shipped_png()
+    {
+        foreach (var texture in LoadManifest().Textures)
+        {
+            var pixels = Source(texture).Pixels;
+            long red = 0, green = 0, blue = 0, weight = 0;
+            foreach (var pixel in pixels)
+            {
+                var alpha = CelestialFaceComposer.Alpha(pixel);
+                weight += alpha;
+                red += alpha * CelestialFaceComposer.Red(pixel);
+                green += alpha * CelestialFaceComposer.Green(pixel);
+                blue += alpha * CelestialFaceComposer.Blue(pixel);
+            }
+            Assert.True(weight > 0);
+            Assert.InRange(Math.Abs(texture.Red - red / (255.0 * weight)), 0, .000051);
+            Assert.InRange(Math.Abs(texture.Green - green / (255.0 * weight)), 0, .000051);
+            Assert.InRange(Math.Abs(texture.Blue - blue / (255.0 * weight)), 0, .000051);
+        }
+    }
+
+    [Fact]
+    public void Saved_globes_keep_their_original_lookup_but_new_worlds_reach_the_full_library()
+    {
+        var manifest = LoadManifest();
+        var legacy = Face(.95f, .895f, .8f, .63f, .39f, .24f);
+        Assert.Equal("gas-giant-09", manifest.SavedGlobe(legacy, 42)!.Id);
+        var ids = new HashSet<string>();
+        var families = new Dictionary<AtmosphericFamily, int>();
+        for (var seed = 1; seed <= 1200; seed++)
+        {
+            var placement = GalaxyGenerator.Generate(seed, new GalaxyConstraints(WorldKindConstraint.Moon));
+            var appearance = placement.System.ParentGiantAppearance!;
+            var air = Assert.IsType<GiantAtmosphere>(appearance.Atmosphere);
+            var selected = manifest.SavedGlobe(appearance, seed);
+            Assert.Equal(air.TextureId, selected!.Id);
+            ids.Add(selected.Id);
+            families[air.Family] = families.GetValueOrDefault(air.Family) + 1;
+            if (seed > 30) continue;
+            var restored = GalaxyPlacementCodec.FromUtf8(GalaxyPlacementCodec.ToUtf8(placement));
+            Assert.Equal(appearance, restored.System.ParentGiantAppearance);
+            Assert.Equal(air, GalaxyGenerator.Generate(seed, new GalaxyConstraints(WorldKindConstraint.Moon))
+                .System.ParentGiantAppearance!.Atmosphere);
+            var catalog = LocalSystemSky.Author(placement);
+            for (var i = 0; i < catalog.Planets.Count; i++)
+            {
+                if (placement.System.Companions[i].Appearance?.Atmosphere is not { } tint) continue;
+                Assert.Equal(tint.Red, catalog.Planets[i].TintR, 5);
+                Assert.Equal(tint.Green, catalog.Planets[i].TintG, 5);
+                Assert.Equal(tint.Blue, catalog.Planets[i].TintB, 5);
+            }
+        }
+        Assert.Equal(12, ids.Count);
+        Assert.Equal(6, families.Count);
+        Assert.All(families.Values, count => Assert.InRange(count, 60, 440));
+    }
+
+    [Fact]
+    public void Grading_preserves_coverage_and_leaves_the_cached_png_untouched()
+    {
+        var manifest = LoadManifest();
+        var rng = new SplitMix64(888);
+        var appearance = GiantAppearances.Sample(ref rng, CompanionRole.ShepherdGiant, 180);
+        var texture = manifest.SavedGlobe(appearance, 888)!;
+        var source = Source(texture);
+        var original = source.Pixels.ToArray();
+        var processed = appearance.Atmosphere!.Apply(source, texture);
+        Assert.Equal(original, source.Pixels);
+        Assert.NotEqual(original, processed.Pixels);
+        Assert.Equal(original.Select(CelestialFaceComposer.Alpha), processed.Pixels.Select(CelestialFaceComposer.Alpha));
+        var noRim = (appearance.Atmosphere with { Rim = 0 }).Apply(source, texture);
+        Assert.NotEqual(noRim.Pixels, processed.Pixels);
+        var center = source.Size * (source.Size + 1) / 2;
+        Assert.Equal(noRim.Pixels[center], processed.Pixels[center]);
+    }
+
+    [Fact]
+    public void Spin_is_relative_to_the_locking_orbit_and_preserves_retrograde_motion()
+    {
+        var giant = GalaxyGenerator.Generate(369).System.ParentGiantAppearance!
+            with { RotationPeriodHours = 12, Retrograde = false };
+        Assert.Equal(0, GiantSurfaceMap.TurnsPerDay(giant, .5));
+        Assert.Equal(3, GiantSurfaceMap.TurnsPerDay(giant, 2));
+        Assert.Equal(-5, GiantSurfaceMap.TurnsPerDay(giant with { Retrograde = true }, 2));
+        Assert.Equal(0, GiantSurfaceMap.TurnsPerDay(giant with { RotationPeriodHours = 0 }, 1));
+    }
+
+    [Fact]
+    public void Every_family_has_an_opaque_wrap_without_a_painted_rim()
+    {
+        var rng = new SplitMix64(542);
+        var seen = new HashSet<AtmosphericFamily>();
+        var manifest = LoadManifest();
+        for (int seed = 1; seed <= 200 && seen.Count < 6; seed++)
+        {
+            var giant = GiantAppearances.Sample(ref rng, CompanionRole.ShepherdGiant, 180);
+            var air = giant.Atmosphere!;
+            if (!seen.Add(air.Family)) continue;
+            var art = manifest.SavedGlobe(giant, seed)!;
+            var source = Source(art);
+            var map = GiantSurfaceMap.Build(source, art, giant, seed);
+            const int w = GiantSurfaceMap.Width, h = GiantSurfaceMap.Height;
+            Assert.Equal(w * h, map.Length);
+            Assert.True(Array.TrueForAll(map, p => CelestialFaceComposer.Alpha(p) == 255));
+            Assert.True(map.AsSpan(0, w).IndexOfAnyExcept(map[0]) < 0);
+            Assert.True(map.AsSpan((h - 1) * w).IndexOfAnyExcept(map[^1]) < 0);
+
+            // Compare the dateline with ordinary adjacent columns, including
+            // naturally fine detail in the belts.
+            static int Delta(int a, int b) => Math.Abs((a & 255) - (b & 255))
+                + Math.Abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.Abs((a >> 16 & 255) - (b >> 16 & 255));
+            double seam = 0, nearby = 0;
+            for (int y = 0; y < h; y++)
+            {
+                var i = y * w;
+                seam += Delta(map[i], map[i + w - 1]);
+                nearby += Delta(map[i], map[i + 1]) + Delta(map[i + w - 2], map[i + w - 1]);
+            }
+            Assert.True(seam <= nearby + h, $"Visible seam in {art.Id}");
+            if (seen.Count != 1) continue;
+            var anotherRim = giant with { Atmosphere = air with { Rim = 1 } };
+            Assert.True(map.SequenceEqual(GiantSurfaceMap.Build(source, art, anotherRim, seed)));
+            Assert.False(map.SequenceEqual(GiantSurfaceMap.Build(source, art, giant, seed + 1)));
+        }
+        Assert.Equal(6, seen.Count);
+    }
+
+    [Fact]
+    public void Seed_369_supplies_a_clock_and_map_only_to_the_live_parent()
+    {
+        var property = typeof(NearBodyFace).GetProperty("SurfaceMap");
+        if (property is null) return; // Older renderers use the existing disc.
+        var placement = GalaxyGenerator.Generate(369);
+        var catalog = NearBodyExport.Build(placement, new Artwork());
+        var giant = catalog.Bodies.Single(b => b.Kind == NearBodyKind.ParentPlanet);
+        var surface = property.GetValue(giant.Face);
+        Assert.NotNull(surface);
+        T Field<T>(string name) => Assert.IsType<T>(surface.GetType().GetProperty(name)!.GetValue(surface));
+        Assert.Equal(GiantSurfaceMap.Width, Field<int>("Width"));
+        Assert.Equal(GiantSurfaceMap.Height, Field<int>("Height"));
+        Assert.Equal(1.0368697564479503, Field<double>("TurnsPerDay"), 9);
+        Assert.Equal(0, Field<double>("InitialTurns"));
+        Assert.All(catalog.Bodies.Where(b => b.Kind == NearBodyKind.Moon), b => Assert.Null(property.GetValue(b.Face)));
+        var portrait = Assert.IsType<NearBodyFace>(typeof(NearBodyEntry).GetProperty("Portrait")!.GetValue(giant));
+        Assert.Null(property.GetValue(portrait));
+        var light = NearBodyLightExport.BuildLightSource(placement)!;
+        var geometry = Assert.IsType<NearBodyCatalog>(typeof(NearBodyLightSource)
+            .GetProperty("EclipseGeometry")!.GetValue(light));
+        Assert.All(geometry.Bodies, b => Assert.Null(property.GetValue(b.Face)));
+    }
+
+    [Fact]
+    public void Each_weather_family_preserves_the_saved_palette_and_uses_intrinsic_spin()
+    {
+        var giant = GalaxyGenerator.Generate(369).System.ParentGiantAppearance!
+            with { RotationPeriodHours = 12, Retrograde = false };
+        var speeds = new HashSet<double>();
+        foreach (var family in Enum.GetValues<AtmosphericFamily>())
+        {
+            var air = giant.Atmosphere! with { Family = family };
+            var parent = giant with { Atmosphere = air };
+            var weather = GiantWeather.For(parent, 369, .5);
+            Assert.Equal(0, GiantSurfaceMap.TurnsPerDay(parent, .5));
+            Assert.InRange(weather.WindTurnsPerDay, .01, .03);
+            speeds.Add(weather.WindTurnsPerDay);
+            Assert.Equal(-2 * weather.WindTurnsPerDay,
+                GiantWeather.For(parent with { Retrograde = true }, 369, 1).WindTurnsPerDay);
+            Assert.Equal((air.Red, air.Green, air.Blue, air.Rim),
+                (weather.Tint.X, weather.Tint.Y, weather.Tint.Z, weather.Rim));
+            Assert.Equal(parent.BandCount, weather.Bands);
+        }
+        Assert.Equal(6, speeds.Count);
+    }
+
+    [Fact]
+    public void Legacy_weather_uses_the_band_mix_and_keeps_the_full_named_storm()
+    {
+        var storm = new PlanetStorm("Eye", -23, 28, 13, 220, .85f, .21f, .14f);
+        var parent = Face(.8f, .6f, .4f, .4f, .2f, .1f) with { Storm = storm };
+        var weather = GiantWeather.For(parent, 8, 1);
+        Assert.Equal(.664f, weather.Tint.X, 5);
+        Assert.Equal(.464f, weather.Tint.Y, 5);
+        Assert.Equal(.298f, weather.Tint.Z, 5);
+        Assert.Equal((storm.LatitudeDeg, storm.LongitudeSpanDeg, storm.LatitudeSpanDeg),
+            (weather.StormLatitudeDeg, weather.StormWidthDeg, weather.StormHeightDeg));
+        Assert.Equal((storm.TintR, storm.TintG, storm.TintB),
+            (weather.StormTint.X, weather.StormTint.Y, weather.StormTint.Z));
+        Assert.Equal(weather, GiantWeather.For(parent, 8, 1));
+        Assert.NotEqual(weather.StormLongitudeTurns, GiantWeather.For(parent, 9, 1).StormLongitudeTurns);
+    }
+
+    [Fact]
+    public void Seed_369_gets_a_small_visual_eddy_without_adding_a_storm_to_the_save()
+    {
+        var placement = GalaxyGenerator.Generate(369);
+        var parent = placement.System.ParentGiantAppearance!;
+        var weather = GiantWeather.For(parent, 369, 1);
+        Assert.Null(parent.Storm);
+        Assert.InRange(weather.StormWidthDeg, 6, 10);
+        Assert.InRange(weather.StormHeightDeg, 3, 5);
+        Assert.Equal(.7948709684227065, weather.StormLongitudeTurns, 10);
+        Assert.Equal(.044811134641854905, weather.WindTurnsPerDay, 10);
+        var property = typeof(NearBodyFace).GetProperty("Weather");
+        if (property is null) return; // The dependency floor still gets the static face.
+        var catalog = NearBodyExport.Build(placement, new Artwork());
+        var giant = catalog.Bodies.Single(b => b.Kind == NearBodyKind.ParentPlanet);
+        var value = property.GetValue(giant.Face);
+        Assert.NotNull(value);
+        T Field<T>(string name) => Assert.IsType<T>(value.GetType().GetProperty(name)!.GetValue(value));
+        Assert.Equal(weather.Bands, Field<int>("Bands"));
+        Assert.Equal(weather.Rim, Field<float>("Rim"));
+        Assert.Equal(weather.WindTurnsPerDay, Field<double>("WindTurnsPerDay"));
+        Assert.Equal(weather.StormLongitudeTurns, Field<double>("StormLongitudeTurns"));
+        Assert.Equal(weather.StormLatitudeDeg, Field<double>("StormLatitudeDeg"));
+        Assert.Equal(weather.StormWidthDeg, Field<double>("StormWidthDeg"));
+        Assert.Equal(weather.StormHeightDeg, Field<double>("StormHeightDeg"));
+        Assert.Equal((weather.Tint.X, weather.Tint.Y, weather.Tint.Z),
+            (Field<float>("Red"), Field<float>("Green"), Field<float>("Blue")));
+        Assert.Equal((weather.StormTint.X, weather.StormTint.Y, weather.StormTint.Z),
+            (Field<float>("StormRed"), Field<float>("StormGreen"), Field<float>("StormBlue")));
+        Assert.All(catalog.Bodies.Where(b => b.Kind == NearBodyKind.Moon), b => Assert.Null(property.GetValue(b.Face)));
+    }
+
+    private sealed class Artwork : ICelestialTextures
+    {
+        public CelestialTextureManifest Manifest { get; } = LoadManifest();
+        public CelestialSource? Load(CelestialTexture? texture) => texture is null ? null : Source(texture);
+    }
+
+    [Fact]
+    public void Shipped_globe_and_eclipse_source_agree_with_or_without_the_separate_ring_api()
+    {
+        var placement = GalaxyGenerator.Generate(123, new GalaxyConstraints(WorldKindConstraint.Moon,
+            ParentGiantRings: PresenceConstraint.Required));
+        var parent = placement.System.ParentGiantAppearance!;
+        var catalog = NearBodyExport.Build(placement, new Artwork());
+        var giant = catalog.Bodies.Single(b => b.Kind == NearBodyKind.ParentPlanet);
+        var light = NearBodyLightExport.BuildLightSource(placement)!;
+        var expected = NearSky.AngularDiameterDeg(LocalSystem.GiantRadiusEarthRadii(
+            placement.System.ParentGiantMassEarth!.Value), placement.System.MoonOrbitalDistanceEarthRadii!.Value);
+        Assert.Equal(expected, light.AngularDiameterDeg, 8);
+        var angle = Math.Atan(Math.Tan(giant.AngularDiameterDeg * Math.PI / 360) * giant.Face.DiscFraction);
+        Assert.Equal(expected, angle * 360 / Math.PI, 8);
+        Assert.Contains(giant.Face.RgbaPixels, p => CelestialFaceComposer.Alpha(p) == 255);
+        if (typeof(NearBodyFace).GetProperty("Ring") is { } ring)
+        {
+            Assert.NotNull(ring.GetValue(giant.Face));
+            Assert.Equal(CelestialFaceComposer.FaceMargin, giant.Face.DiscFraction);
+            var portrait = Assert.IsType<NearBodyFace>(typeof(NearBodyEntry).GetProperty("Portrait")!.GetValue(giant));
+            Assert.Equal(parent.Atmosphere!.Label, typeof(NearBodyFace).GetProperty("Atmosphere")!.GetValue(portrait));
+            var geometry = Assert.IsType<NearBodyCatalog>(typeof(NearBodyLightSource).GetProperty("EclipseGeometry")!.GetValue(light));
+            Assert.Equal(catalog.Bodies.Count, geometry.Bodies.Count);
+            Assert.All(geometry.Bodies, b => Assert.Empty(b.Face.RgbaPixels));
+            Assert.NotNull(ring.GetValue(geometry.Bodies[0].Face));
+        }
+        else
+        {
+            Assert.Equal(CelestialFaceComposer.FaceMargin / parent.Ring!.OuterRadiusPlanetRadii, giant.Face.DiscFraction, 8);
+        }
+    }
+
+    [Fact]
+    public void Seed_369_uses_the_same_sparse_ice_bands_for_the_sky_and_server_eclipses()
+    {
+        var placement = GalaxyGenerator.Generate(369);
+        var art = LoadManifest().PickRing(placement.System.ParentGiantAppearance!.Ring, 369)!;
+        Assert.Equal("ring-12", art.Id);
+        var alpha = art.RadialRgba!.Where((_, i) => i % 4 == 3).ToArray();
+        Assert.InRange(alpha.Average(x => (double)x) / 255, .35, .5);
+        Assert.True(alpha.Min() < 20 && alpha.Max() > 180);
+
+        // The older dependency floor has no separate ring API.
+        if (typeof(NearBodyFace).GetMethod("WithRingProfile") is null) return;
+        var catalog = NearBodyExport.Build(placement, new Artwork());
+        var light = NearBodyLightExport.BuildLightSource(placement)!;
+        var geometry = Assert.IsType<NearBodyCatalog>(typeof(NearBodyLightSource)
+            .GetProperty("EclipseGeometry")!.GetValue(light));
+        static int[] Profile(NearBodyCatalog bodies)
+        {
+            var ring = typeof(NearBodyFace).GetProperty("Ring")!.GetValue(bodies.Bodies[0].Face)!;
+            return Assert.IsType<int[]>(ring.GetType().GetProperty("RadialRgba")!.GetValue(ring));
+        }
+        Assert.Equal(Profile(catalog), Profile(geometry));
+        Assert.Equal(alpha, Profile(geometry).Select(pixel => (byte)(pixel >>> 24)));
     }
 
     private static int Painted(CelestialFace face)

@@ -70,6 +70,13 @@ public static class PlanetPortraits
     {
         ArgumentNullException.ThrowIfNull(system);
         var bodies = system.Companions;
+        // Append the parent only in the portrait strip, keeping wanderer IDs and indexes intact.
+        if (system.ParentGiantMassEarth is { } mass && system.ParentGiantAppearance is { } parent)
+        {
+            bodies = [.. bodies, new CompanionPlanet(CompanionRole.ShepherdGiant,
+                system.OrbitalDistanceAu, mass, LocalSystem.GiantRadiusEarthRadii(mass),
+                system.OrbitalPeriodDays, parent, system.Moons)];
+        }
         if (bodies.Length == 0)
         {
             return [];
@@ -113,7 +120,7 @@ public static class PlanetPortraits
 
             portraits.Add(new PlanetPortrait(
                 body,
-                LocalSystemGeometry.CompanionLabel(body.Role),
+                i == system.Companions.Length ? "Parent" : LocalSystemGeometry.CompanionLabel(body.Role),
                 SizeLabel(body.RadiusEarth),
                 Cx: (slotWidth * i) + (slotWidth * 0.5),
                 Cy: centreY,
