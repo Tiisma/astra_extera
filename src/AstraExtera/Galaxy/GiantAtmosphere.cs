@@ -11,17 +11,6 @@ public sealed record GiantAtmosphere(
 {
     public string Label => Family == AtmosphericFamily.MethaneRich ? "Methane-rich" : Family.ToString();
 
-    // The server needs colour measurements, never a bitmap. Load the same manifest as the client.
-    private static readonly CelestialTextureManifest Artwork = ReadArtwork();
-
-    private static CelestialTextureManifest ReadArtwork()
-    {
-        using var stream = typeof(GiantAtmosphere).Assembly.GetManifestResourceStream("celestial-textures.json")!;
-        using var buffer = new MemoryStream();
-        stream.CopyTo(buffer);
-        return CelestialTextureManifest.FromUtf8(buffer.ToArray());
-    }
-
     // Work on a copy of the generator. Art choices must never move a moon or change a ring.
     public static GiantAppearance Author(GiantAppearance giant, SplitMix64 rng)
     {
@@ -45,7 +34,7 @@ public sealed record GiantAtmosphere(
         };
         var number = pool[rng.NextInt(pool.Length)];
         var id = FormattableString.Invariant($"gas-giant-{number:00}");
-        var texture = Artwork.Giants.Single(t => t.Id == id);
+        var texture = CelestialTextureManifest.Shipped.Giants.Single(t => t.Id == id);
         var original = new Vector3(texture.Red, texture.Green, texture.Blue);
         var (target, saturation) = family switch
         {

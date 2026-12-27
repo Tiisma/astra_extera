@@ -67,7 +67,9 @@ public static class NearBodyLightExport
         if (PlanetRendering.EclipseGeometry is { } geometry)
         {
             var empty = new NearBodyFace(0, [], 1);
-            var parent = PlanetRendering.AddRing(empty, placement.System.ParentGiantAppearance, giant.RingOpenness);
+            var appearance = placement.System.ParentGiantAppearance;
+            var art = CelestialTextureManifest.Shipped.PickRing(appearance?.Ring, placement.WorldSeed);
+            var parent = PlanetRendering.AddRing(empty, appearance, giant.RingOpenness, art: art);
             var entries = bodies.Select(body => NearBodyExport.Entry(body,
                 body.Role == NearBodyRole.ParentGiant ? parent : empty)).ToArray();
             geometry.SetValue(light, new NearBodyCatalog(NearBodyCatalog.CurrentSchemaVersion, true, entries));

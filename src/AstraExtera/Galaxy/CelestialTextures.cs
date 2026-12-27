@@ -23,7 +23,11 @@ public sealed record CelestialTexture(
     double DiscFraction,
     double OuterRadiusFraction,
     double InnerRadiusFraction,
-    double BakedOpenness);
+    double BakedOpenness)
+{
+    // Straight RGBA, inner edge to outer edge. The server uses alpha for eclipses.
+    public byte[]? RadialRgba { get; init; }
+}
 
 /// <summary>
 /// The shipped celestial artwork, and which picture belongs to which authored body.
@@ -40,6 +44,18 @@ public sealed record CelestialTexture(
 /// </remarks>
 public sealed record CelestialTextureManifest(int SchemaVersion, IReadOnlyList<CelestialTexture> Textures)
 {
+    // The server needs colour measurements, never a bitmap. Load the same manifest as the client.
+    internal static CelestialTextureManifest Shipped => Embedded.Value;
+    private static readonly Lazy<CelestialTextureManifest> Embedded = new(ReadArtwork);
+
+    private static CelestialTextureManifest ReadArtwork()
+    {
+        using var stream = typeof(CelestialTextureManifest).Assembly.GetManifestResourceStream("celestial-textures.json")!;
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return CelestialTextureManifest.FromUtf8(buffer.ToArray());
+    }
+
     public const int CurrentSchemaVersion = 1;
 
     /// <summary>Where the mod's own copy lives, for the client to load.</summary>

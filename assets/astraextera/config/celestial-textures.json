@@ -605,7 +605,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.3681,
-      "baked_openness": 0.2116
+      "baked_openness": 0.2116,
+      "radial_rgba": "4uTpQeHj6Frl5+yF6ezwpOnr8JLj5OpU2drhHNzc3wXV1d4C4eTnA93f4wrb3uEW3N7hH93e4h3g3+QX4eHlHNvd403W2eCAz9PbhcnP2H/Q1d2F2dzintre47zW2uDI1Nnf2NPX3d3W2eDM2t3kpNrc4mHb3OEl2t3gDuDh5ifY2uBt1djeotPW3qLM0NeXzNDXtNHV3OfR1dz9yM3U/cXL0vjL0Njp19zjy93g5ord3uI62dreOt3f5Hbh5Omx5ujtzeTm663i5Opl3d7jLd3c4Q/g3uMK3d/jDdvd4h7d4OVe4eTpuuXo7Nbj5emc4uToPOLj6Q/i5Okz4+XqWQ=="
     },
     {
       "id": "ring-02",
@@ -617,7 +618,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.3095,
-      "baked_openness": 0.2366
+      "baked_openness": 0.2366,
+      "radial_rgba": "rp2LgLGhj4C9rp2CxrmqjtbLvanXzL7Q0MS19sa5qPTBtKPrwLKi5cm9rN3PxLPUybyq0MO0odjIuqntxLio7MO1pdzAs6TQv7Sm1MO5rPK/sqP+rZyJ/6OPev+hi3X/ppF6/66ag/+xnon/s6KN/7Ghjv+0pJD/wbCY/8q3nP/Nup7/zLqg/8q7o//GtqD/wLCZ/7+vmf++sJv/u62Y/7Kijv+smob/qJaA/6WSfP+lknv/ppN9/7GfiP+6qpT/uqqV/8CxnP/Lvaj/0MKt/9HDr//VyLb/4dfI/+jh1f/l3tL/5NzP/+bd0P7n3tH56d/S7e7k1tfz6t2w+fTshg=="
     },
     {
       "id": "ring-03",
@@ -629,7 +631,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.2847,
-      "baked_openness": 0.227
+      "baked_openness": 0.227,
+      "radial_rgba": "wMTIW8bJzafMz9L4w8bJ/sPGyvrMzdDrzs7RxMzMzunLzM79ysvN9c3Oz8/S09Sy0dPUrc/Q1LLQ0tWtzdDTscnMz9LCxcnjubzA9ba5vf67vsH/vL/C/7u9wf+8vsH/wcPG/8bHyv/Jy8z/v8HE/7q9wf/EyMv9ub7B/7G2uv+3vcD/tLq9/6yxtf+jqa3/naOo/56jqP+nrbH/qa6z/6uwtf+6vsL9wMTH9L7BxubKzdLNvMHEfLS4vXG0uLx/tbm9mcDDx+25vsH+sbW5/7K2uv+8wMP/u7/C/7e7v/+5vcH/t7vA/7W6v/66vsP8xsrO9NDS1tHa3N+g29zfVg=="
     },
     {
       "id": "ring-04",
@@ -641,7 +644,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.3164,
-      "baked_openness": 0.2452
+      "baked_openness": 0.2452,
+      "radial_rgba": "0cvHfMvDvMq2raXuqJ6V/piOhf+Ph37/iIB3/393bv9zamL/amFY/2NaUf9gV07/XVVM/1hQSP9UTEP/UEc//01EPP9MQzv/TEE5/0o/N/9IPTX/RTsy/0U6Mv9HPTX/ST83/0pAOP9KQDj/S0I6/05EPP9PRj3/Ukg+/1dMQf9cUEX/XVBF/1tQRP9SRzz/Rzwz/0E3L/9BNy//QDYt/z0zKv8/NCv/Rjsx/01BN/9USD3/XFFF/2VZTv9xZlr/gXVp/5SIe/+dkYP/mo6A/4d6bP96bF7/cmRW/2VZTf9iVkr/aFxQ/3JmWf+Hemz+n5GE9rmtn+PDuKyv0snAag=="
     },
     {
       "id": "ring-05",
@@ -653,7 +657,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.2848,
-      "baked_openness": 0.2435
+      "baked_openness": 0.2435,
+      "radial_rgba": "4dnOgODWy4Pd08mO5d/Vtuff1dvl39X84NnP/+DYzf/j3ND/5t/V/+Xf1f/m39P/5d7R/+Tcz//h2Mz/3tXI/9nQwf/Tybr/0ce4/83CtP/Jvq7/yLys/8W5qf/BtKT/v7Gh/76vn/++r53/vq+e/8Cyov/Dt6j/x7yu/8m/sv/MwrT/zcO1/9HHuf/WzL//2tDE/97Wyv/j3ND/5t7T/+ff1P/n4NX/5t/U/+Pb0P/d1sr/3dXJ/9zUyP/a0cX/3NPI/97WzP/h2tH/5+HY/+nk3P/r5t//7ejh/+vl3fTn4djy5t/V/+Pc0v/i29H/4tvR/u3n3vzw6+PN8ezmfQ=="
     },
     {
       "id": "ring-06",
@@ -665,7 +670,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.2793,
-      "baked_openness": 0.2617
+      "baked_openness": 0.2617,
+      "radial_rgba": "6OPdceTf247n496p39nUsN/Z07Tc1tC52tTOyNvVz+jX0cr90svC/8/Gvv/RyL/108rB5tXOxffUzMP+08vC/9LJwf/Oxbv/xbqv/8K1qf++sKP/uqye/7yvoP+7rZ//uKqc/7aomv+0pZb/s6WX/7iqnf+6rJ7/u66h/7+zpv+/saP/v7Kl/8W6rf/Kv7T/zsS5/9HIvv/Y0Mb/2tLK7t7Y0Nvg2dHN5N7XyeTf2cXq5eDA7ejj4url3/js5+Lg7enkzvDs6NXr5uLL7ejjuurk4K3p49637Ojjwezo5Lzs6OOP6OPde+bh24bi29Z/5uHbduvn42Lt6uZD7OnnHg=="
     },
     {
       "id": "ring-07",
@@ -677,7 +683,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.2767,
-      "baked_openness": 0.2744
+      "baked_openness": 0.2744,
+      "radial_rgba": "rJyIgI18bICFdWWAl4l7lLmuocW0pZXnpZaF/6KPff+olYH/rJuJ+6ufktyOgnalnpOIw6KXjNynnJHus6ec/MK5rv/TzMH/3tjN/+Xf1f/m4NX45d/T++Xf1f/f2c/n1c3A3dDGuf2+sKD5uKmY6rOjksiyopLFwLGg5a+ciPyagmv/nIJo/6mRdv+rlXz/rZqD/7Oiiv+/rZL/0b+h/9vIqv/WxKf/wq2R/8KukP/CrY7/s51//6mSdf+okHL/r5d4/7yoiv/BrpT/yruj/93SvP/n3Mf/4dS+/9DAqP+wnob/kH1o/5B9aP+biHP/qZaB/8a1oP3v5tvz9vPuYg=="
     },
     {
       "id": "ring-08",
@@ -689,7 +696,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.2634,
-      "baked_openness": 0.2527
+      "baked_openness": 0.2527,
+      "radial_rgba": "w8vRZMDIzWTGzdNqxszSasbN0mjJztNnyM3Sa8rQ1GPHzNFgxsvRX8jN0mbFy89mx83SWs3T2E7Q1tpJ09jdPOTn6jPS0tUt1tXYMdve4UTZ3N9g0NXZfsnO0onJz9SVyM7SsMjN0a3IztKiwMXKuLO5vrOttLq0srrAybzEy9y6wsnRusPJ0LO8w8y9xszPuMHHr7O7wLGttLe3tbq+pr3Dx4LHzdJtztLWbdPW2mTR1NZx1dfZc8jKzWHLz9OBy8/TnMjMz57Gys2vv8TIuMLGytK1ubzptLe53r2/v8bBwsKsxcTCg8fDvmPSzcVH2NHIKNfT0Cq6t7ZJzczKNA=="
     },
     {
       "id": "ring-09",
@@ -701,7 +709,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.3176,
-      "baked_openness": 0.2557
+      "baked_openness": 0.2557,
+      "radial_rgba": "ysG1gL+ypIC6rJ2AvK6fgL2wn4C8rZ2AwLSmgNHJvIDQxrmAzcGzgMy/sYDNwrWA1cu/gNLHuYDKvq+I2dHEnuPc08zi29Ly5d7V+uTd1Ojj3NPI4tvSs+fh2crp4trz49rR++Pb0vbo4dj75N3V+uLb0/bl3tXv5N3U7+DZ0drVzMKqzcS4lc3EuJXSyb+j08rBsNnRyLTXzsWg2dHIpd3Vy5zZ0MaO1s3CjdnRxo3d1cyM4tvRieXd04nl29B77eXbdfjz7W718epV6uTcPvDr5Evw6+RP9/PvV/Pw7TTx7ekL9vTyDfPv7BLx6+gF7efkBPTx7Bz49fEo9/XxIA=="
     },
     {
       "id": "ring-10",
@@ -713,7 +722,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.2812,
-      "baked_openness": 0.2781
+      "baked_openness": 0.2781,
+      "radial_rgba": "7ObegOXe1ILi29KL49zTj+Pd1J/i2tCk4NnQseXf1rXh2tGz49vTyebf1u/g183+3NPI8tzSx/7YzsL/1cq9/9jNwP/b0cf/39bM/9bMwP/Rxbf/zsK0/8m8rf/Cs6P/vq6d/7ysmv+3ppT/tKOP/7Sijv+1o47/tqOP/7qplf+8q5f/u6qW/7qplP+6p5P/vqyX/8a2pP/Ju6r/y7yq/87Ar//Rw7P/08a3/9bKvP/azsD/2cy+/9zRxP/h18z/4NfM/+Xc0v/n39b/6OLb/unk3fXp49vs6eLa5e3o4eLv6+fZ8e7pzvPv6r3x7eeN9vPvj/Xy7rP59vKh9PLuTA=="
     },
     {
       "id": "ring-11",
@@ -725,7 +735,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.3838,
-      "baked_openness": 0.2222
+      "baked_openness": 0.2222,
+      "radial_rgba": "f3VvkXtya6R4bme3d21l0npwaOt1a2P7Z11V/l1TSv9VSkL/TUM7/0c9Nv9COTL/PDQt/zcuKf80KyX/Mikk/zMqJP81LSb/OC8p/zoxKv86Miv/OjEr/zwzLP8/Ni//RDoz/0g+Nv9MQjn/UEU8/1JHPf9USD7/VktA/1pOQv9cUET/XlFF/2BTR/9jVUn/Y1ZJ/2BTRv9cT0P/Wk1B/1tNQf9bTkL/Wk1B/1ZKP/9RRjz/TEI5/0k/N/9JPzj/SkE5/05EPf9TSkH/VkxE/1VMQ/9QSED/TUQ9/01EPf9TSkL/YFZN/3FnXP6EeW79m4+F+rWrourGvrbD0czGhg=="
     },
     {
       "id": "ring-12",
@@ -737,7 +748,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.3616,
-      "baked_openness": 0.2353
+      "baked_openness": 0.2353,
+      "radial_rgba": "4ePnJN7h5jLm6OxH5+nuXefp7lbi5Oky3t7lFN7i5w/l5uwU5ujtHujq8CLp6u4l5ujtM+bo7ULn6O1C3+HmNdnb4TTf4eU74uTpMurs8DHf4eg43+LqQN/h6FTh5Opq4ePqZt/i6FbZ3ONV3N/lYdzf5Yvc3uW02tzjwtja4Nfa3OLd19rfzdPW27nS1duy1NfdsNTX3a7Y2+Gv2tzhrtja37rX2uHK2t3jz9vd48vb3eOp3uDmleDi6J3h5Oqm5+nuleLk6XDi5Olh6OrsZODi5nrh4+iS4uTpgd7g5Urf4OUe3+DlFt/h5TLi4+hc4eLnbOHj52bh4+dE4uLlKg=="
     },
     {
       "id": "ring-13",
@@ -749,7 +761,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.3032,
-      "baked_openness": 0.2601
+      "baked_openness": 0.2601,
+      "radial_rgba": "8uzoJOPc1jXh2tNE3dbOSurm4IXn4duu5N7W2ePd1eng2tLE0crBjtPMxJnc18/d1s7F/szDuv7Fu7Dxv7Wp97mtof6xpJf8raGR/6qdkf+zp5r8saeb/rKmm/+vo5f+qp+T+LSonfq2q5/tu7Gm7ca+s+bMw7nb0Me93dfPxvHc1Mv76uPa7+vl39Ds5t6R6uTciObe12D18epc6+XebPDs54/t5+GT7ObfmO3o4qPw6uOO5t7XjOri2p7m39a+4dfO4uHYzvzUyLv+0MS3/93TyP7f1cv52M7D7tXKvd7Tx7nR2c7C3dvRxczf1sy45N3UkeXd1Hzt5dtp6eHXRg=="
     },
     {
       "id": "ring-14",
@@ -761,7 +774,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.2728,
-      "baked_openness": 0.2611
+      "baked_openness": 0.2611,
+      "radial_rgba": "1M3EbdDJwFvPx79I08zEQcrCujjRyMBA08i9T8rAs2POw7Z7xryvf8zCtoDOxbuAzMO5gM/Hvn/i29OH4dvTaufi2lDr5NlJ6uHVRuLYyE/o39Fh4NbHZ+TazXPk289+5dzPf+jf0oDq4teA6uLXgOri14Ht5tuP7Obd2Ojh1f3p4dX/59/T/+LZzP/l3dD/5t3R/+vj2P/u6N7/6+XZ/+Tbzv/l3M//5+DT/+Tbzv/k3M//59/T/+bf0//h2M3/4drO/+ni1//r5Nr/6OLX/+bf1f/q49n/6uPZ/+zm3P/t593/7Obd/+zm3fnr5dzl6+Xc0e3n3rrw6+Kk9vLrbw=="
     },
     {
       "id": "ring-15",
@@ -773,7 +787,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.2035,
-      "baked_openness": 0.2646
+      "baked_openness": 0.2646,
+      "radial_rgba": "4dPBgN/Sv4DWx7SA0MGugtvRwsDYzLz70cSz/9bLuv/az77/0cOx/86/q//JvKn/wLKg/72vnf+9r53/yryp/8u8qv/KvKn/y76s/8zAr//Lvq3/zL+t/9bItP/XyLP/6NnC//Xn0P/47Nb/+u/Z//bs1/n06dTe6+DN0/Dn1/Ts4tH35dnH79/Tv/nXyLP81siz/+DUwP/j18T/5NjC/9jIsf/UxK3/1caw/9nKtf/f0Lj/5NS5/+XVuv/i1Lv/0MGn/76ul//KvKb/z8Cq/8a2n/+5qJT/vK6b/8/Csf/c0cD/0cSy/8Gyn//Iuqj+yr2u88m8rdnd0sS37eTYcA=="
     },
     {
       "id": "ring-16",
@@ -785,7 +800,8 @@
       "disc_fraction": 1.0,
       "outer_radius_fraction": 0.49,
       "inner_radius_fraction": 0.2329,
-      "baked_openness": 0.2946
+      "baked_openness": 0.2946,
+      "radial_rgba": "493Xf+ji3H7i29V84drUmOXf2Nvl3tf64trT/9/Wzv/b0sr/1s3E/9bMw//Qxbv/zcG4/8q/tf/Hu7H/w7iu/8G3rP/Atar/uq2h/7msoP+0p5r/rZ6Q/6WWiP+jlYf/nY6A/6GThv+dkIP/oJOH/5+Shv+cjoL/l4l9/52Qg/+bj4P/mIp9/52Pg/+gk4f/oJOH/6KViP+kl4r/p5mM/6qcj/+wo5b/saSY/7WonP+7r6T/w7iu/8m+tP/Qxbz/0ce+/9bMw//WzcT/2c/H/9zUzfrf2dP83tjS/+Lc1v3k39nn6OPey+Xg3K7m4d2e7urnivDs6VPu6uc19PDuHA=="
     }
   ]
 }

@@ -38,6 +38,7 @@ public sealed class CelestialTextureTests
 
         foreach (var ring in manifest.Rings)
         {
+            Assert.Equal(64 * 4, ring.RadialRgba!.Length);
             Assert.InRange(ring.BakedOpenness, 0.02, 0.9);
             Assert.InRange(ring.OuterRadiusFraction, 0.2, 0.5);
             Assert.True(ring.InnerRadiusFraction < ring.OuterRadiusFraction);
@@ -412,6 +413,31 @@ public sealed class CelestialTextureTests
         {
             Assert.Equal(CelestialFaceComposer.FaceMargin / parent.Ring!.OuterRadiusPlanetRadii, giant.Face.DiscFraction, 8);
         }
+    }
+
+    [Fact]
+    public void Seed_369_uses_the_same_sparse_ice_bands_for_the_sky_and_server_eclipses()
+    {
+        var placement = GalaxyGenerator.Generate(369);
+        var art = LoadManifest().PickRing(placement.System.ParentGiantAppearance!.Ring, 369)!;
+        Assert.Equal("ring-12", art.Id);
+        var alpha = art.RadialRgba!.Where((_, i) => i % 4 == 3).ToArray();
+        Assert.InRange(alpha.Average(x => (double)x) / 255, .35, .5);
+        Assert.True(alpha.Min() < 20 && alpha.Max() > 180);
+
+        // The older dependency floor has no separate ring API.
+        if (typeof(NearBodyFace).GetMethod("WithRingProfile") is null) return;
+        var catalog = NearBodyExport.Build(placement, new Artwork());
+        var light = NearBodyLightExport.BuildLightSource(placement)!;
+        var geometry = Assert.IsType<NearBodyCatalog>(typeof(NearBodyLightSource)
+            .GetProperty("EclipseGeometry")!.GetValue(light));
+        static int[] Profile(NearBodyCatalog bodies)
+        {
+            var ring = typeof(NearBodyFace).GetProperty("Ring")!.GetValue(bodies.Bodies[0].Face)!;
+            return Assert.IsType<int[]>(ring.GetType().GetProperty("RadialRgba")!.GetValue(ring));
+        }
+        Assert.Equal(Profile(catalog), Profile(geometry));
+        Assert.Equal(alpha, Profile(geometry).Select(pixel => (byte)(pixel >>> 24)));
     }
 
     private static int Painted(CelestialFace face)

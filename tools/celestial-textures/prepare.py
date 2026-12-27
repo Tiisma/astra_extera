@@ -17,6 +17,7 @@ and the game never sees this script.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import math
 import zipfile
@@ -491,11 +492,37 @@ def prepare_ring(path: Path, size: int) -> tuple[Image.Image, RingRecord]:
     return canvas, record
 
 
+def ring_profile(image: np.ndarray, record: dict) -> str:
+    """Measure straight RGBA from inner to outer edge, independent of camera tilt.
+
+    Both ends of the long axis retain radial detail that is lost along the short
+    axis. Average narrow wedges there to remove individual flecks and baked
+    perspective. Alpha measures the occupied area, including transparent gaps.
+    """
+    size = image.shape[0]
+    angles = np.linspace(-0.2, 0.2, 128)
+    angles = np.concatenate((angles, angles + np.pi))
+    radius = size * np.linspace(record["inner_radius_fraction"], record["outer_radius_fraction"], 64)[:, None]
+    x = size / 2 + radius * np.cos(angles)
+    y = size / 2 + radius * record["baked_openness"] * np.sin(angles)
+    samples = image[y.astype(int), x.astype(int)]
+    alpha = samples[:, :, 3]
+    weights = alpha.sum(axis=1, keepdims=True)
+    rgb = (samples[:, :, :3] * alpha[:, :, None]).sum(axis=1) / np.maximum(weights, 1)
+    # Fill empty texels with the ring tint to avoid black seams during filtering.
+    rgb[weights[:, 0] == 0] = np.average(image[:, :, :3], axis=(0, 1), weights=image[:, :, 3])
+    profile = np.column_stack((rgb, alpha.mean(axis=1))).round().astype(np.uint8)
+    return base64.b64encode(profile.tobytes()).decode("ascii")
+
+
 def measure_colours(manifest: dict, directory: Path) -> None:
     """Measure the PNG the game loads. Transparent edge bleed must not affect the palette."""
     for record in manifest["textures"]:
         with Image.open(directory / record["file"]) as image:
-            pixels = np.asarray(image.convert("RGBA"), dtype=np.float64).reshape(-1, 4)
+            rgba = np.asarray(image.convert("RGBA"), dtype=np.float64)
+            if record["kind"] == "ring":
+                record["radial_rgba"] = ring_profile(rgba, record)
+            pixels = rgba.reshape(-1, 4)
         mean = np.average(pixels[:, :3], axis=0, weights=pixels[:, 3]) / 255
         for channel, value in zip(("red", "green", "blue"), mean):
             record[channel] = round(float(value), 4)
@@ -518,7 +545,7 @@ def main() -> None:
     parser.add_argument("--rings", type=Path, default=Path("ring_assets.zip"))
     parser.add_argument("--out", type=Path, default=Path("assets/astraextera/textures/celestial"))
     parser.add_argument("--manifest", type=Path, default=Path("assets/astraextera/config/celestial-textures.json"))
-    parser.add_argument("--colours-only", action="store_true", help="Refresh RGB values from shipped PNGs.")
+    parser.add_argument("--colours-only", action="store_true", help="Refresh colours and ring profiles from shipped PNGs.")
     parser.add_argument("--check-colours", action="store_true", help="Fail on stale manifest colours.")
     arguments = parser.parse_args()
     if arguments.colours_only or arguments.check_colours:
@@ -527,7 +554,7 @@ def main() -> None:
         measure_colours(manifest, arguments.out)
         if arguments.check_colours:
             if manifest != json.loads(original):
-                raise SystemExit("Stale texture colours. Run prepare.py --colours-only")
+                raise SystemExit("Stale texture colours or ring profiles. Run prepare.py --colours-only")
         else:
             arguments.manifest.write_text(json.dumps(manifest, indent=2) + "\n")
         return

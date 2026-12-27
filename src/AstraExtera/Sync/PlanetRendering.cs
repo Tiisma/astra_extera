@@ -8,6 +8,8 @@ internal static class PlanetRendering
 {
     private static readonly System.Reflection.MethodInfo? WithRing = typeof(NearBodyFace).GetMethod("WithRing",
         [typeof(NearBodyFace), .. Enumerable.Repeat(typeof(double), 9)]);
+    private static readonly System.Reflection.MethodInfo? WithRingProfile =
+        typeof(NearBodyFace).GetMethod("WithRingProfile", [typeof(byte[])]);
     internal static readonly System.Reflection.PropertyInfo? Portrait = typeof(PlanetEntry).GetProperty("Portrait");
     internal static readonly System.Reflection.PropertyInfo? ParentPortrait = typeof(NearBodyEntry).GetProperty("Portrait");
     internal static readonly System.Reflection.PropertyInfo? EclipseGeometry = typeof(NearBodyLightSource).GetProperty("EclipseGeometry");
@@ -19,9 +21,12 @@ internal static class PlanetRendering
         if (WithRing is null || appearance?.Ring is not { } ring) return face;
         // Geometry-only calls on the server never load the PNG.
         var texture = new NearBodyFace(pixels?.Size ?? 0, pixels?.Pixels ?? [], 1);
-        return (NearBodyFace)WithRing.Invoke(face, [texture, art?.InnerRadiusFraction ?? 0d,
+        var ringed = (NearBodyFace)WithRing.Invoke(face, [texture, art?.InnerRadiusFraction ?? 0d,
             art?.OuterRadiusFraction ?? 0d, art?.BakedOpenness ?? 0d, ring.InnerRadiusPlanetRadii,
             ring.OuterRadiusPlanetRadii, ring.DivisionRadiusPlanetRadii, ring.OpticalDepth, openness,
             GiantAppearances.RingRollRadians(appearance)])!;
+        return WithRingProfile is not null && art?.RadialRgba is { Length: > 0 } profile
+            ? (NearBodyFace)WithRingProfile.Invoke(ringed, [profile])!
+            : ringed;
     }
 }
