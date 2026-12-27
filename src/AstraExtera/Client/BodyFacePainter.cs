@@ -44,6 +44,15 @@ public static class BodyFacePainter
         double ringOpenness,
         long worldSeed,
         bool portrait = false)
+        => PaintGiant(library, appearance, ringOpenness, worldSeed, 1, portrait);
+
+    internal static NearBodyFace PaintGiant(
+        ICelestialTextures library,
+        GiantAppearance? appearance,
+        double ringOpenness,
+        long worldSeed,
+        double homePeriodDays,
+        bool portrait = false)
     {
         ArgumentNullException.ThrowIfNull(library);
         var manifest = library.Manifest;
@@ -55,6 +64,7 @@ public static class BodyFacePainter
                 appearance?.BandLightR ?? .78f, appearance?.BandLightG ?? .68f, appearance?.BandLightB ?? .52f));
         }
 
+        var source = globe;
         globe = appearance?.Atmosphere?.Apply(globe, record) ?? globe;
         var ringRecord = manifest.PickRing(appearance?.Ring, worldSeed);
         var ring = library.Load(ringRecord);
@@ -66,6 +76,11 @@ public static class BodyFacePainter
         if (portrait && appearance?.Atmosphere is { } atmosphere)
         {
             typeof(NearBodyFace).GetProperty("Atmosphere")?.SetValue(face, atmosphere.Label);
+        }
+
+        if (!portrait && appearance is not null)
+        {
+            face = PlanetRendering.AddSurfaceMap(face, appearance, source, record, worldSeed, homePeriodDays);
         }
 
         return separate && ring is not null
