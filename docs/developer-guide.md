@@ -402,6 +402,19 @@ from the moon. `PlanetRendering` detects the additional AstraTerra capabilities 
 Older clients keep a composite disc and their original Astrolabe. Dynamic ring and sibling
 shadows require the updated renderer. Run compatible builds on both sides for matching light.
 
+When AstraTerra exposes `WithSurfaceMap`, the client builds one 1024 × 512 RGBA map
+for the parent while publishing the sky. [`GiantSurfaceMap`](../src/AstraExtera/Galaxy/GiantSurfaceMap.cs)
+projects the visible belts into longitude and continues them around the far side with
+overlapping, seed-dependent strips from the same latitudes. The first row is north.
+The view-dependent rim stays out of the map. The server and static portraits skip this work.
+
+The saved rotation period is in Earth hours. One game day on the locked moon advances
+the observer by one orbit, so the apparent turns per game day are
+`(sign × 24 × MoonDayLengthDays / RotationPeriodHours) − 1`, with sign −1 for retrograde
+and +1 otherwise. At day zero the observer faces the original central meridian.
+AstraTerra samples the map using absolute calendar time, keeping rotation aligned after
+a reload or a time jump without storing animation frames.
+
 `make celestial-textures` rebuilds the images and manifest. To measure existing PNGs without
 regenerating them, run `python3 tools/celestial-textures/prepare.py --colours-only`. Use
 `--check-colours` to check the alpha-weighted means. Rebuild the mod after a manifest change.
