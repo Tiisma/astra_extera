@@ -415,6 +415,14 @@ and +1 otherwise. At day zero the observer faces the original central meridian.
 AstraTerra samples the map using absolute calendar time, keeping rotation aligned after
 a reload or a time jump without storing animation frames.
 
+With `WithWeather` available, [`GiantWeather`](../src/AstraExtera/Galaxy/GiantWeather.cs)
+passes the saved tint, rim strength and band count alongside the map. Legacy planets use
+the sky catalog's blend of light and dark bands. Jet drift uses 1–2.8% of intrinsic spin
+according to family, so the jets can move even when rotation matches the observer's orbit.
+Named storms keep their saved latitude, full spans and tint. A separate world-seed stream
+sets the initial longitude and supplies a smaller visual eddy on planets without a named
+storm. These effects leave the placement and server weather unchanged.
+
 `make celestial-textures` rebuilds the images and manifest. To measure existing PNGs without
 regenerating them, run `python3 tools/celestial-textures/prepare.py --colours-only`. Use
 `--check-colours` to check the alpha-weighted means. Rebuild the mod after a manifest change.
