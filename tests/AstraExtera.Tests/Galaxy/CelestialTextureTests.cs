@@ -452,6 +452,78 @@ public sealed class CelestialTextureTests
         Assert.All(geometry.Bodies, b => Assert.Null(property.GetValue(b.Face)));
     }
 
+    [Fact]
+    public void Each_weather_family_preserves_the_saved_palette_and_uses_intrinsic_spin()
+    {
+        var giant = GalaxyGenerator.Generate(369).System.ParentGiantAppearance!
+            with { RotationPeriodHours = 12, Retrograde = false };
+        var speeds = new HashSet<double>();
+        foreach (var family in Enum.GetValues<AtmosphericFamily>())
+        {
+            var air = giant.Atmosphere! with { Family = family };
+            var parent = giant with { Atmosphere = air };
+            var weather = GiantWeather.For(parent, 369, .5);
+            Assert.Equal(0, GiantSurfaceMap.TurnsPerDay(parent, .5));
+            Assert.InRange(weather.WindTurnsPerDay, .01, .03);
+            speeds.Add(weather.WindTurnsPerDay);
+            Assert.Equal(-2 * weather.WindTurnsPerDay,
+                GiantWeather.For(parent with { Retrograde = true }, 369, 1).WindTurnsPerDay);
+            Assert.Equal((air.Red, air.Green, air.Blue, air.Rim),
+                (weather.Tint.X, weather.Tint.Y, weather.Tint.Z, weather.Rim));
+            Assert.Equal(parent.BandCount, weather.Bands);
+        }
+        Assert.Equal(6, speeds.Count);
+    }
+
+    [Fact]
+    public void Legacy_weather_uses_the_band_mix_and_keeps_the_full_named_storm()
+    {
+        var storm = new PlanetStorm("Eye", -23, 28, 13, 220, .85f, .21f, .14f);
+        var parent = Face(.8f, .6f, .4f, .4f, .2f, .1f) with { Storm = storm };
+        var weather = GiantWeather.For(parent, 8, 1);
+        Assert.Equal(.664f, weather.Tint.X, 5);
+        Assert.Equal(.464f, weather.Tint.Y, 5);
+        Assert.Equal(.298f, weather.Tint.Z, 5);
+        Assert.Equal((storm.LatitudeDeg, storm.LongitudeSpanDeg, storm.LatitudeSpanDeg),
+            (weather.StormLatitudeDeg, weather.StormWidthDeg, weather.StormHeightDeg));
+        Assert.Equal((storm.TintR, storm.TintG, storm.TintB),
+            (weather.StormTint.X, weather.StormTint.Y, weather.StormTint.Z));
+        Assert.Equal(weather, GiantWeather.For(parent, 8, 1));
+        Assert.NotEqual(weather.StormLongitudeTurns, GiantWeather.For(parent, 9, 1).StormLongitudeTurns);
+    }
+
+    [Fact]
+    public void Seed_369_gets_a_small_visual_eddy_without_adding_a_storm_to_the_save()
+    {
+        var placement = GalaxyGenerator.Generate(369);
+        var parent = placement.System.ParentGiantAppearance!;
+        var weather = GiantWeather.For(parent, 369, 1);
+        Assert.Null(parent.Storm);
+        Assert.InRange(weather.StormWidthDeg, 6, 10);
+        Assert.InRange(weather.StormHeightDeg, 3, 5);
+        Assert.Equal(.7948709684227065, weather.StormLongitudeTurns, 10);
+        Assert.Equal(.044811134641854905, weather.WindTurnsPerDay, 10);
+        var property = typeof(NearBodyFace).GetProperty("Weather");
+        if (property is null) return; // The dependency floor still gets the static face.
+        var catalog = NearBodyExport.Build(placement, new Artwork());
+        var giant = catalog.Bodies.Single(b => b.Kind == NearBodyKind.ParentPlanet);
+        var value = property.GetValue(giant.Face);
+        Assert.NotNull(value);
+        T Field<T>(string name) => Assert.IsType<T>(value.GetType().GetProperty(name)!.GetValue(value));
+        Assert.Equal(weather.Bands, Field<int>("Bands"));
+        Assert.Equal(weather.Rim, Field<float>("Rim"));
+        Assert.Equal(weather.WindTurnsPerDay, Field<double>("WindTurnsPerDay"));
+        Assert.Equal(weather.StormLongitudeTurns, Field<double>("StormLongitudeTurns"));
+        Assert.Equal(weather.StormLatitudeDeg, Field<double>("StormLatitudeDeg"));
+        Assert.Equal(weather.StormWidthDeg, Field<double>("StormWidthDeg"));
+        Assert.Equal(weather.StormHeightDeg, Field<double>("StormHeightDeg"));
+        Assert.Equal((weather.Tint.X, weather.Tint.Y, weather.Tint.Z),
+            (Field<float>("Red"), Field<float>("Green"), Field<float>("Blue")));
+        Assert.Equal((weather.StormTint.X, weather.StormTint.Y, weather.StormTint.Z),
+            (Field<float>("StormRed"), Field<float>("StormGreen"), Field<float>("StormBlue")));
+        Assert.All(catalog.Bodies.Where(b => b.Kind == NearBodyKind.Moon), b => Assert.Null(property.GetValue(b.Face)));
+    }
+
     private sealed class Artwork : ICelestialTextures
     {
         public CelestialTextureManifest Manifest { get; } = LoadManifest();

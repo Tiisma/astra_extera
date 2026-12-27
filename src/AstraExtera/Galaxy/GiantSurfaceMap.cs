@@ -12,9 +12,15 @@ public static class GiantSurfaceMap
     // saved spin period is in Earth hours and can run opposite to that orbit.
     public static double TurnsPerDay(GiantAppearance giant, double homePeriodDays)
     {
+        var spin = IntrinsicTurnsPerDay(giant, homePeriodDays);
+        return spin == 0 ? 0 : spin - 1;
+    }
+
+    internal static double IntrinsicTurnsPerDay(GiantAppearance giant, double homePeriodDays)
+    {
         if (!double.IsFinite(giant.RotationPeriodHours) || giant.RotationPeriodHours <= 0) return 0;
         var days = double.IsFinite(homePeriodDays) && homePeriodDays > 0 ? homePeriodDays : 1;
-        return (giant.Retrograde ? -24 : 24) * days / giant.RotationPeriodHours - 1;
+        return (giant.Retrograde ? -24 : 24) * days / giant.RotationPeriodHours;
     }
 
     public static int[] Build(CelestialSource source, CelestialTexture texture, GiantAppearance giant, long seed)

@@ -8,6 +8,9 @@ internal static class PlanetRendering
 {
     private static readonly System.Reflection.MethodInfo? WithSurfaceMap =
         typeof(NearBodyFace).GetMethod("WithSurfaceMap", [typeof(int), typeof(int), typeof(int[]), typeof(double), typeof(double)]);
+    private static readonly System.Reflection.MethodInfo? WithWeather = typeof(NearBodyFace).GetMethod("WithWeather",
+        [typeof(float), typeof(float), typeof(float), typeof(float), typeof(int), typeof(double),
+            typeof(double), typeof(double), typeof(double), typeof(double), typeof(float), typeof(float), typeof(float)]);
     private static readonly System.Reflection.MethodInfo? WithRing = typeof(NearBodyFace).GetMethod("WithRing",
         [typeof(NearBodyFace), .. Enumerable.Repeat(typeof(double), 9)]);
     private static readonly System.Reflection.MethodInfo? WithRingProfile =
@@ -23,8 +26,14 @@ internal static class PlanetRendering
         if (WithSurfaceMap is null) return face;
         var pixels = GiantSurfaceMap.Build(source, texture, giant, seed);
         // At day zero the observer faces the supplied disc's central meridian.
-        return (NearBodyFace)WithSurfaceMap.Invoke(face, [GiantSurfaceMap.Width, GiantSurfaceMap.Height,
+        var mapped = (NearBodyFace)WithSurfaceMap.Invoke(face, [GiantSurfaceMap.Width, GiantSurfaceMap.Height,
             pixels, GiantSurfaceMap.TurnsPerDay(giant, homePeriodDays), 0d])!;
+        if (WithWeather is null) return mapped;
+        var weather = GiantWeather.For(giant, seed, homePeriodDays);
+        return (NearBodyFace)WithWeather.Invoke(mapped,
+            [weather.Tint.X, weather.Tint.Y, weather.Tint.Z, weather.Rim, weather.Bands, weather.WindTurnsPerDay,
+                weather.StormLongitudeTurns, weather.StormLatitudeDeg, weather.StormWidthDeg, weather.StormHeightDeg,
+                weather.StormTint.X, weather.StormTint.Y, weather.StormTint.Z])!;
     }
 
     internal static NearBodyFace AddRing(NearBodyFace face, GiantAppearance? appearance, double openness,
