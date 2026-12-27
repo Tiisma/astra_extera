@@ -8,6 +8,15 @@ namespace AstraExtera.Tests.Smoke;
 public sealed class BootstrapSmokeTests
 {
     [Fact]
+    public void Launcher_Icon_Is_The_Project_Artwork_At_The_Mod_Root()
+    {
+        var artwork = File.ReadAllBytes(Path.Combine(RepositoryRoot, "astra_extera.png"));
+        var icon = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "modicon.png"));
+
+        Assert.Equal(artwork, icon);
+    }
+
+    [Fact]
     public void Runtime_Version_Stays_In_Sync_With_Modinfo()
     {
         using var stream = File.OpenRead(Path.Combine(RepositoryRoot, "modinfo.json"));
