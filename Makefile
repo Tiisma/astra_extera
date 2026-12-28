@@ -35,7 +35,7 @@ help:
 	@printf "  make galaxy-preview SEED=42  Same, pinned to seed 42\n"
 	@printf "  make star-catalog            Write $(STAR_CATALOG) without opening the preview\n"
 	@printf "  make celestial-textures      Rebuild the shipped planet, moon and ring textures from the source art\n"
-	@printf "                               Giants from gas_giant*_NNN.png, moons from image.png, rings from ring_assets.zip\n"
+	@printf "                               Inputs from tools/celestial-textures/artwork/sources/\n"
 	@printf "  make star-catalog SEED=42    Same, pinned to seed 42\n"
 	@printf "  make moddb-preview           Render the ModDB description locally and open it\n"
 	@printf "  make moddb-copy              Copy the paste-ready ModDB description to the clipboard\n"
@@ -71,7 +71,7 @@ galaxy-preview:
 	@mkdir -p "$(DIST_DIR)"
 	@env $(DOTNET_ENV) dotnet run --project tools/GalaxyPreview/GalaxyPreview.csproj -c $(CONFIGURATION) -- --out "$(GALAXY_PREVIEW)" --open $(if $(SEED),--seed $(SEED),)
 
-# The artwork is prepared once and committed; the game never runs this. Needs Pillow and numpy.
+# Rebuild with Pillow, NumPy and SciPy. The game loads the committed textures.
 celestial-textures:
 	@python3 tools/celestial-textures/prepare.py
 
