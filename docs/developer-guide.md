@@ -120,6 +120,13 @@ Up to three narrow lanes kept clear by moonlets (`PlanetRing.Gaps`, the way Pan 
 gap) sit in the outer part of a ring. They come from a random stream of their own, forked from the
 giant's draws, so adding them changed nothing else in a seed. `RingProfile.WithGaps` cuts them into
 the radial profile handed to AstraTerra, which draws the ring and its shadow from that profile.
+`GiantAppearances.WithMoonDust` sometimes gives a ringed giant a faint dust ring fed by one of its
+moons (`PlanetRing.Dust`, the way Enceladus feeds the E ring): thickest on the moon's orbit, outside
+the dense ring, and, around the parent giant, ending `LocalSystem.MoonDustClearance` inside the home
+moon's orbit. Its randomness is seeded from the ring rather than drawn from the system's stream.
+`RingProfile.WithDust` extends the profile handed to AstraTerra out to the dust and cuts the
+division into it, so the division is handed over as zero; the composed faces and the panel portraits
+show the dense ring only.
 
 ### Star field
 

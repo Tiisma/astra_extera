@@ -97,6 +97,10 @@ public enum RingComposition
 /// The narrow lanes small moonlets keep clear inside the ring, the way Pan keeps the Encke gap.
 /// Empty for a ring authored before moonlets were, and for most rings.
 /// </param>
+/// <param name="Dust">
+/// A faint ring of fine ice a moon feeds outside the dense one, the way Enceladus feeds Saturn's E
+/// ring; null for most rings.
+/// </param>
 public sealed record PlanetRing(
     double InnerRadiusPlanetRadii,
     double OuterRadiusPlanetRadii,
@@ -106,7 +110,8 @@ public sealed record PlanetRing(
     float TintR,
     float TintG,
     float TintB,
-    RingGap[]? Gaps = null)
+    RingGap[]? Gaps = null,
+    RingDust? Dust = null)
 {
     public RingGap[] Gaps { get; init; } = Gaps ?? [];
 
@@ -149,7 +154,8 @@ public sealed record PlanetRing(
                && TintR.Equals(other.TintR)
                && TintG.Equals(other.TintG)
                && TintB.Equals(other.TintB)
-               && Gaps.SequenceEqual(other.Gaps);
+               && Gaps.SequenceEqual(other.Gaps)
+               && Dust == other.Dust;
     }
 
     public override int GetHashCode()
@@ -168,6 +174,7 @@ public sealed record PlanetRing(
             hash.Add(gap);
         }
 
+        hash.Add(Dust);
         return hash.ToHashCode();
     }
 
@@ -184,6 +191,37 @@ public sealed record PlanetRing(
 /// A lane a small moonlet keeps clear as it orbits inside a ring, in radii of the ring's planet.
 /// </summary>
 public sealed record RingGap(double RadiusPlanetRadii, double WidthPlanetRadii);
+
+/// <summary>
+/// A faint ring of fine ice that a moon keeps supplied, thickest along the moon's own orbit and
+/// thinning out on either side of it, in radii of the ring's planet.
+/// </summary>
+/// <param name="MoonIndex">The moon that feeds it, as <see cref="SystemMoon.Index"/> numbers it.</param>
+/// <param name="OpticalDepth">
+/// How solid it reads at its thickest, on the same scale as <see cref="PlanetRing.OpticalDepth"/>.
+/// </param>
+public sealed record RingDust(
+    int MoonIndex,
+    double InnerRadiusPlanetRadii,
+    double PeakRadiusPlanetRadii,
+    double OuterRadiusPlanetRadii,
+    double OpticalDepth)
+{
+    /// <summary>How solid the dust reads at this radius, as a share of its thickest.</summary>
+    public double ShareAt(double radiusPlanetRadii)
+    {
+        if (radiusPlanetRadii <= InnerRadiusPlanetRadii || radiusPlanetRadii >= OuterRadiusPlanetRadii)
+        {
+            return 0.0;
+        }
+
+        // Steep inside the moon's orbit, a long tail outside it: the grains drift outward.
+        var t = radiusPlanetRadii < PeakRadiusPlanetRadii
+            ? (radiusPlanetRadii - InnerRadiusPlanetRadii) / (PeakRadiusPlanetRadii - InnerRadiusPlanetRadii)
+            : (OuterRadiusPlanetRadii - radiusPlanetRadii) / (OuterRadiusPlanetRadii - PeakRadiusPlanetRadii);
+        return t * t * (3.0 - (2.0 * t));
+    }
+}
 
 /// <summary>
 /// A long-lived storm parked in one of a giant's bands: an anticyclone the size of a small world,

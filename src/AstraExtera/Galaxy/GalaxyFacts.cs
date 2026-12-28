@@ -243,7 +243,10 @@ public static class GalaxyFacts
                    0 => string.Empty,
                    1 => ", one lane kept clear by a moonlet",
                    var lanes => $", {lanes} lanes kept clear by moonlets"
-               };
+               } +
+               (ring.Dust is { } dust
+                   ? $", and a faint dust ring out to {F(dust.OuterRadiusPlanetRadii)} fed by the moon at {F(dust.PeakRadiusPlanetRadii)}"
+                   : string.Empty);
     }
 
     private static string CompanionTerm(CompanionRole role)

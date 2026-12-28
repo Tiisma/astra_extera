@@ -396,6 +396,65 @@ public static class GiantAppearances
         return ring with { DivisionRadiusPlanetRadii = 0.0 };
     }
 
+    /// <summary>Share of ringed giants with a moon that feeds a dust ring, where one can.</summary>
+    public const double MoonDustChance = 0.30;
+
+    /// <summary>
+    /// Thinnest and thickest a moon's dust ring reads. The real E ring is about a hundred-thousandth
+    /// as solid as Saturn's main rings and only shows against the sun; these are drawn denser so the
+    /// ring can be seen at all, while staying a small fraction of a dense ring.
+    /// </summary>
+    public const double MinMoonDustOpticalDepth = 0.02;
+
+    /// <inheritdoc cref="MinMoonDustOpticalDepth"/>
+    public const double MaxMoonDustOpticalDepth = 0.07;
+
+    /// <summary>
+    /// The ring, sometimes with a faint dust ring fed by one of its giant's moons, the way Enceladus's
+    /// plumes feed Saturn's E ring: thickest on the moon's orbit, from about three quarters of it to
+    /// nearly twice it, and never reaching back into the dense ring.
+    /// </summary>
+    /// <param name="moonOrbitsPlanetRadii">The giant's moons that could feed one, by index, in its radii.</param>
+    /// <param name="reachPlanetRadii">
+    /// How far out the dust may spread: short of the observer's own orbit when the world is a moon of
+    /// this giant, since the dust ring is drawn as something seen from outside it.
+    /// </param>
+    /// <remarks>
+    /// Added after every other draw, so its randomness comes from the ring itself rather than from
+    /// the system's stream.
+    /// </remarks>
+    public static PlanetRing WithMoonDust(
+        PlanetRing ring,
+        IEnumerable<(int Index, double OrbitPlanetRadii)> moonOrbitsPlanetRadii,
+        double reachPlanetRadii = double.PositiveInfinity)
+    {
+        var feeders = moonOrbitsPlanetRadii
+            .Select(moon => (moon.Index, Orbit: moon.OrbitPlanetRadii,
+                Inner: Math.Max(ring.OuterRadiusPlanetRadii * 1.05, moon.OrbitPlanetRadii * 0.75),
+                Outer: Math.Min(moon.OrbitPlanetRadii * 1.9, reachPlanetRadii)))
+            .Where(static moon => moon.Inner <= moon.Orbit * 0.95 && moon.Outer >= moon.Orbit * 1.15)
+            .OrderBy(static moon => moon.Orbit)
+            .ToList();
+
+        var rng = new SplitMix64(unchecked(
+            BitConverter.DoubleToInt64Bits(ring.InnerRadiusPlanetRadii)
+            ^ (BitConverter.DoubleToInt64Bits(ring.OpticalDepth) * 31)
+            ^ 0x4455535452494E47L));
+        var feeds = rng.NextBool(MoonDustChance);
+        var pick = rng.NextUnit();
+        var depth = rng.NextRange(MinMoonDustOpticalDepth, MaxMoonDustOpticalDepth);
+        if (!feeds || feeders.Count == 0)
+        {
+            return ring with { Dust = null };
+        }
+
+        var feeder = feeders[Math.Min((int)(pick * feeders.Count), feeders.Count - 1)];
+        return ring with
+        {
+            Dust = new RingDust(feeder.Index, feeder.Inner, feeder.Orbit, feeder.Outer, depth)
+        };
+    }
+
     /// <summary>A 2:1 resonance's orbit as a fraction of the moon's: half the period, so (1/2)^(2/3).</summary>
     public static readonly double TwoToOneResonanceFraction = Math.Pow(0.5, 2.0 / 3.0);
 

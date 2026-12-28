@@ -461,9 +461,15 @@ public sealed record LocalSystem(
                 var parentRadius = GiantRadiusEarthRadii(giantMass.Value);
                 giantAppearance = giantAppearance with
                 {
-                    Ring = GiantAppearances.WithResonantDivision(
-                        parentRing,
-                        moons.Select(moon => moon.OrbitalDistanceEarthRadii / parentRadius))
+                    Ring = GiantAppearances.WithMoonDust(
+                        GiantAppearances.WithResonantDivision(
+                            parentRing,
+                            moons.Select(moon => moon.OrbitalDistanceEarthRadii / parentRadius)),
+                        moons.Where(static moon => !moon.Habitable)
+                            .Select(moon => (moon.Index, moon.OrbitalDistanceEarthRadii / parentRadius)),
+                        // Dust is drawn as seen from outside it, so it stops short of the home moon.
+                        reachPlanetRadii: moons.First(static moon => moon.Habitable).OrbitalDistanceEarthRadii
+                                          / MoonDustClearance / parentRadius)
                 };
             }
             var home = moons.First(static moon => moon.Habitable);
@@ -609,6 +615,9 @@ public sealed record LocalSystem(
 
     /// <summary>How much further out each moon of a habitable moon's family orbits than the one inside it.</summary>
     private const double MoonFamilySpacing = 1.18;
+
+    /// <summary>How far inside the home moon's orbit, as a divisor of it, a dust ring has to end.</summary>
+    public const double MoonDustClearance = 1.15;
 
     /// <summary>How far outside a ring's edge, as a multiple of it, the nearest moon may orbit.</summary>
     public const double RingClearance = 1.08;
@@ -969,9 +978,11 @@ public sealed record LocalSystem(
         {
             appearance = appearance with
             {
-                Ring = GiantAppearances.WithResonantDivision(
-                    ring,
-                    moons.Select(moon => moon.OrbitalDistanceEarthRadii / giant.RadiusEarth))
+                Ring = GiantAppearances.WithMoonDust(
+                    GiantAppearances.WithResonantDivision(
+                        ring,
+                        moons.Select(moon => moon.OrbitalDistanceEarthRadii / giant.RadiusEarth)),
+                    moons.Select(moon => (moon.Index, moon.OrbitalDistanceEarthRadii / giant.RadiusEarth)))
             };
         }
 
