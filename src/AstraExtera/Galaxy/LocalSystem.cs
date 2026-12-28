@@ -456,6 +456,16 @@ public sealed record LocalSystem(
                 giantMass.Value,
                 rings);
             moons = PlaceMoonFamily(ref rng, starMass, orbitalAu, giantMass.Value, bulk, giantAppearance.Ring);
+            if (giantAppearance.Ring is { } parentRing)
+            {
+                var parentRadius = GiantRadiusEarthRadii(giantMass.Value);
+                giantAppearance = giantAppearance with
+                {
+                    Ring = GiantAppearances.WithResonantDivision(
+                        parentRing,
+                        moons.Select(moon => moon.OrbitalDistanceEarthRadii / parentRadius))
+                };
+            }
             var home = moons.First(static moon => moon.Habitable);
             habitableMoonIndex = home.Index;
             moonOrbitEarthRadii = home.OrbitalDistanceEarthRadii;
@@ -955,6 +965,16 @@ public sealed record LocalSystem(
 
         var appearance = GiantAppearances.Sample(ref rng, giant.Role, giant.MassEarth, rings);
         var moons = PlaceGiantMoons(ref rng, starMassSolar, giant, appearance);
+        if (appearance.Ring is { } ring)
+        {
+            appearance = appearance with
+            {
+                Ring = GiantAppearances.WithResonantDivision(
+                    ring,
+                    moons.Select(moon => moon.OrbitalDistanceEarthRadii / giant.RadiusEarth))
+            };
+        }
+
         return giant with { Appearance = appearance, Moons = moons };
     }
 

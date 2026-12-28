@@ -290,10 +290,10 @@ public static class GiantAppearances
             _ => rng.NextRange(0.03, 0.22)
         };
 
-        // A moonlet in resonance sweeps one lane clear, the way Mimas keeps the Cassini division.
-        var division = rng.NextBool(0.55)
-            ? inner + ((outer - inner) * rng.NextRange(0.35, 0.75))
-            : 0.0;
+        // The division is where a moon's resonance clears a lane, so it waits for the moons; see
+        // WithResonantDivision. These draws are still taken so the rest of the seed is unchanged.
+        _ = rng.NextBool(0.55) ? rng.NextRange(0.35, 0.75) : 0.0;
+        const double division = 0.0;
 
         var (r, g, b) = composition switch
         {
@@ -313,6 +313,34 @@ public static class GiantAppearances
 
         return new PlanetRing(inner, outer, opticalDepth, division, composition, r, g, b);
     }
+
+    /// <summary>Where a division may sit, as a fraction of the ring's width in from either edge.</summary>
+    public const double DivisionEdgeMargin = 0.05;
+
+    /// <summary>
+    /// The ring with its division where a moon's 2:1 resonance falls, the way Mimas keeps the
+    /// Cassini division: a particle there goes round twice for every one of the moon's orbits, so
+    /// the moon tugs it at the same point each time and the lane stays clear. The innermost moon
+    /// whose resonance lands inside the ring sets it; with none, the ring is undivided.
+    /// </summary>
+    /// <param name="moonOrbitsPlanetRadii">The giant's moons' orbits, in its own radii.</param>
+    public static PlanetRing WithResonantDivision(PlanetRing ring, IEnumerable<double> moonOrbitsPlanetRadii)
+    {
+        var margin = ring.WidthPlanetRadii * DivisionEdgeMargin;
+        foreach (var orbit in moonOrbitsPlanetRadii.Order())
+        {
+            var resonance = orbit * TwoToOneResonanceFraction;
+            if (resonance > ring.InnerRadiusPlanetRadii + margin && resonance < ring.OuterRadiusPlanetRadii - margin)
+            {
+                return ring with { DivisionRadiusPlanetRadii = resonance };
+            }
+        }
+
+        return ring with { DivisionRadiusPlanetRadii = 0.0 };
+    }
+
+    /// <summary>A 2:1 resonance's orbit as a fraction of the moon's: half the period, so (1/2)^(2/3).</summary>
+    public static readonly double TwoToOneResonanceFraction = Math.Pow(0.5, 2.0 / 3.0);
 
     private static RingComposition SampleComposition(ref SplitMix64 rng, CompanionRole role)
     {

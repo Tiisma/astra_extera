@@ -113,6 +113,9 @@ water ice and less for denser rock and soot. Moons, the parent's family included
 `LocalSystem.RingClearance` times the ring's outer edge; a moon that no longer fits between the ring
 and the family's outer limit is left out, while its mass is still drawn so the rest of the seed is
 unchanged. The home moon's day-long orbit lies far outside any dense ring and is never moved.
+A ring's division is placed by `GiantAppearances.WithResonantDivision` once the moons are known:
+it sits on the 2:1 resonance of the innermost moon whose resonance falls inside the ring, the way
+Mimas keeps Saturn's Cassini division, and a ring that no resonance reaches is undivided.
 
 ### Star field
 
