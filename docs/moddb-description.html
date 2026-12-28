@@ -18,7 +18,7 @@
 <p>Press <strong>Ctrl+Shift+S</strong> to inspect the generated galaxy and system. Then use AstraTerra's Sky Disc, telescope, Sextant and Astrolabe to observe the sky, record measurements and draw your own constellations.</p>
 
 <div style="background: #dce8f5; border: 1px solid #a9c6e4; border-radius: 4px; padding: 12px 16px; margin: 0 0 16px; color: #1f3b5c; line-height: 1.6;">
-<p style="margin: 0;"><strong>&#129513; Requirements:</strong> Vintage Story <strong>1.22.2 or newer</strong> and <a href="https://mods.vintagestory.at/show/mod/50376"><strong>AstraTerra 0.10.0 or newer</strong></a>. Enable both mods.</p>
+<p style="margin: 0;"><strong>&#129513; Requirements:</strong> Vintage Story <strong>1.22.8 or 1.23.0-pre.5</strong> and <a href="https://mods.vintagestory.at/show/mod/50376"><strong>AstraTerra 0.16.1 or newer</strong></a>. Enable both mods.</p>
 </div>
 
 <div style="background: #f7e9c3; border: 1px solid #ddc27e; border-radius: 4px; padding: 12px 16px; margin: 0 0 16px; color: #6b4e12; line-height: 1.6;">
@@ -76,7 +76,7 @@
 
 <ul>
 <li>AstraExtera has no configuration file. AstraTerra's <code>ModConfig/astraterra.json</code> controls its renderer, instruments, coordinate grids, clock and longitude-aware sun.</li>
-<li>AstraTerra's shipped Earth Milky Way is a separate render pass. If two bands overlap, set <code>MilkyWayBrightness</code> to <code>0.0</code> with the client closed, then restart. This setting disables AstraTerra's band, not AstraExtera's generated glow.</li>
+<li>AstraTerra automatically hides its Earth Milky Way when AstraExtera supplies the generated sky.</li>
 <li><code>.stars starfield vanilla</code> does not disable AstraExtera's glow or nearby bodies.</li>
 <li><code>MoonArt</code> cannot restore the ordinary moon while AstraExtera's near-body catalog is active.</li>
 <li>On a non-realistic-climate world, Vintage Story may report one latitude everywhere. The sky then does not tilt as you travel north or south.</li>

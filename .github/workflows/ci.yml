@@ -7,17 +7,23 @@ on:
     branches:
       - main
 
-env:
-  VINTAGE_STORY_VERSION: 1.22.2
-  VINTAGE_STORY_ARCHIVE_URL: https://cdn.vintagestory.at/gamefiles/stable/vs_client_linux-x64_1.22.2.tar.gz
-
 permissions:
   contents: write
 
 jobs:
   build:
-    name: Test, Build, and Package
+    name: Test and build on ${{ matrix.version }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - version: 1.22.8
+            channel: stable
+          - version: 1.23.0-pre.5
+            channel: pre
+    env:
+      VINTAGE_STORY_VERSION: ${{ matrix.version }}
+      VINTAGE_STORY_ARCHIVE_URL: https://cdn.vintagestory.at/gamefiles/${{ matrix.channel }}/vs_client_linux-x64_${{ matrix.version }}.tar.gz
 
     steps:
       - name: Check out repository
@@ -95,10 +101,13 @@ jobs:
       - name: Build mod
         run: make build
 
+      # Ship one ZIP compiled against the minimum supported game version.
       - name: Package mod
+        if: matrix.channel == 'stable'
         run: make package
 
       - name: Upload mod package
+        if: matrix.channel == 'stable'
         uses: actions/upload-artifact@v7
         with:
           name: astraextera-mod-package
@@ -106,7 +115,7 @@ jobs:
           if-no-files-found: error
 
       - name: Attach mod package to release draft
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: matrix.channel == 'stable' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

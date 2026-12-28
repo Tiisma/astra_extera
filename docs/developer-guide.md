@@ -345,9 +345,8 @@ sky (`0.1`) and before AstraTerra's stars (`0.3`). Depth is disabled for the sky
 terrain still occludes it.
 
 The glow opacity follows natural daylight. It does not read AstraTerra's `StarfieldMode`,
-`MilkyWayBrightness`, moon-brightness response, or `.stars render` flags. AstraTerra's own Earth Milky
-Way is not removed by catalog replacement, so both bands draw by default unless its
-`MilkyWayBrightness` is set to `0.0`. This is a known rendering integration gap.
+`MilkyWayBrightness`, moon-brightness response, or `.stars render` flags. AstraTerra hides its
+Earth Milky Way when AstraExtera replaces the star catalog.
 
 `GalaxySkyView` caches one glow array by cosmology seed and returns clones. The panel and sky renderer
 share that expensive result. `CelestialTextureLibrary` separately caches decoded body textures by

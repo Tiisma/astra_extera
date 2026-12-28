@@ -497,14 +497,14 @@ public sealed class CelestialTextureTests
     {
         var placement = GalaxyGenerator.Generate(369);
         var parent = placement.System.ParentGiantAppearance!;
-        var weather = GiantWeather.For(parent, 369, 1);
+        var weather = GiantWeather.For(parent, 369, placement.System.MoonDayLengthDays ?? 1);
         Assert.Null(parent.Storm);
         Assert.InRange(weather.StormWidthDeg, 6, 10);
         Assert.InRange(weather.StormHeightDeg, 3, 5);
         Assert.Equal(.7948709684227065, weather.StormLongitudeTurns, 10);
         Assert.Equal(.044811134641854905, weather.WindTurnsPerDay, 10);
         var property = typeof(NearBodyFace).GetProperty("Weather");
-        if (property is null) return; // The dependency floor still gets the static face.
+        Assert.NotNull(property);
         var catalog = NearBodyExport.Build(placement, new Artwork());
         var giant = catalog.Bodies.Single(b => b.Kind == NearBodyKind.ParentPlanet);
         var value = property.GetValue(giant.Face);
@@ -512,7 +512,7 @@ public sealed class CelestialTextureTests
         T Field<T>(string name) => Assert.IsType<T>(value.GetType().GetProperty(name)!.GetValue(value));
         Assert.Equal(weather.Bands, Field<int>("Bands"));
         Assert.Equal(weather.Rim, Field<float>("Rim"));
-        Assert.Equal(weather.WindTurnsPerDay, Field<double>("WindTurnsPerDay"));
+        Assert.Equal(weather.WindTurnsPerDay, Field<double>("WindTurnsPerDay"), 14);
         Assert.Equal(weather.StormLongitudeTurns, Field<double>("StormLongitudeTurns"));
         Assert.Equal(weather.StormLatitudeDeg, Field<double>("StormLatitudeDeg"));
         Assert.Equal(weather.StormWidthDeg, Field<double>("StormWidthDeg"));

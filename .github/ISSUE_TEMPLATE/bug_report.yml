@@ -9,7 +9,7 @@ body:
     attributes:
       label: Mod Version
       description: What AstraExtera version were you using?
-      placeholder: v0.5.0
+      placeholder: v0.6.0
     validations:
       required: true
   - type: input
@@ -17,7 +17,7 @@ body:
     attributes:
       label: AstraTerra Version
       description: What version of the required AstraTerra mod were you using?
-      placeholder: v0.13.0
+      placeholder: v0.16.1
     validations:
       required: true
   - type: input
@@ -25,7 +25,7 @@ body:
     attributes:
       label: Game Version
       description: What Vintage Story version were you using?
-      placeholder: v1.22.2
+      placeholder: v1.22.8
     validations:
       required: true
   - type: dropdown
