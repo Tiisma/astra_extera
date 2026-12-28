@@ -116,6 +116,10 @@ unchanged. The home moon's day-long orbit lies far outside any dense ring and is
 A ring's division is placed by `GiantAppearances.WithResonantDivision` once the moons are known:
 it sits on the 2:1 resonance of the innermost moon whose resonance falls inside the ring, the way
 Mimas keeps Saturn's Cassini division, and a ring that no resonance reaches is undivided.
+Up to three narrow lanes kept clear by moonlets (`PlanetRing.Gaps`, the way Pan keeps the Encke
+gap) sit in the outer part of a ring. They come from a random stream of their own, forked from the
+giant's draws, so adding them changed nothing else in a seed. `RingProfile.WithGaps` cuts them into
+the radial profile handed to AstraTerra, which draws the ring and its shadow from that profile.
 
 ### Star field
 

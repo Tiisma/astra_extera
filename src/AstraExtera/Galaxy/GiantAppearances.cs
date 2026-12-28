@@ -62,6 +62,8 @@ public static class GiantAppearances
         // Fork before ring constraints or storms consume a variable number of draws.
         var fork = rng;
         var art = new SplitMix64(unchecked((long)fork.NextUInt64()) ^ 0x434C4F554453L);
+        // Moonlets were added after every other draw, so they take a stream of their own.
+        var moonlets = new SplitMix64(unchecked((long)fork.NextUInt64()) ^ 0x4D4F4F4E4C4554L);
         var obliquity = SampleObliquity(ref rng);
         // Retain the historical band and storm draws to preserve the rest of the system
         // for a given seed. Author replaces their colours from the chosen artwork below.
@@ -89,7 +91,7 @@ public static class GiantAppearances
             dark.G,
             dark.B,
             SampleStorm(ref rng, role, bandCount, light, dark),
-            SampleRing(ref rng, role, massEarth, rings));
+            SampleRing(ref rng, ref moonlets, role, massEarth, rings));
         return GiantAtmosphere.Author(giant, art);
     }
 
@@ -238,6 +240,7 @@ public static class GiantAppearances
 
     private static PlanetRing? SampleRing(
         ref SplitMix64 rng,
+        ref SplitMix64 moonlets,
         CompanionRole role,
         double massEarth,
         PresenceConstraint required)
@@ -311,8 +314,55 @@ public static class GiantAppearances
                 (float)rng.NextRange(0.30, 0.44))
         };
 
-        return new PlanetRing(inner, outer, opticalDepth, division, composition, r, g, b);
+        return new PlanetRing(inner, outer, opticalDepth, division, composition, r, g, b,
+            SampleMoonletGaps(ref moonlets, inner, outer, composition));
     }
+
+    /// <summary>Narrowest and widest lane a moonlet clears, in planet radii.</summary>
+    /// <remarks>
+    /// In a giant of Saturn's size these are lanes of about 120 to 1,800 km: Daphnis, 8 km across,
+    /// keeps the 42 km Keeler gap and Pan, 28 km across, the 325 km Encke gap, so the range runs from
+    /// a moonlet a little larger than Daphnis to one a few times the size of Pan.
+    /// </remarks>
+    public const double MinMoonletGapPlanetRadii = 0.002;
+
+    /// <inheritdoc cref="MinMoonletGapPlanetRadii"/>
+    public const double MaxMoonletGapPlanetRadii = 0.03;
+
+    /// <summary>
+    /// The lanes moonlets keep clear in a ring. A moonlet holds together only near the ring's outer
+    /// edge, close to the Roche limit, so that is where its lane sits; dense ice rings keep more of
+    /// them than thin dusty ones, whose lanes would not show.
+    /// </summary>
+    private static RingGap[] SampleMoonletGaps(ref SplitMix64 rng, double inner, double outer, RingComposition composition)
+    {
+        var roll = rng.NextUnit();
+        var count = composition == RingComposition.Ice
+            ? roll < 0.35 ? 0 : roll < 0.70 ? 1 : roll < 0.90 ? 2 : 3
+            : roll < 0.60 ? 0 : roll < 0.90 ? 1 : 2;
+        var width = outer - inner;
+        var gaps = new List<RingGap>(count);
+        for (var attempt = 0; attempt < count * 4 && gaps.Count < count; attempt++)
+        {
+            var radius = inner + (width * rng.NextRange(0.55, 0.95));
+            var lane = Math.Exp(rng.NextRange(Math.Log(MinMoonletGapPlanetRadii), Math.Log(MaxMoonletGapPlanetRadii)));
+            lane = Math.Min(lane, width * 0.06);
+            if (gaps.Any(gap => Math.Abs(gap.RadiusPlanetRadii - radius)
+                                < ((gap.WidthPlanetRadii + lane) * 1.5) + (width * 0.02)))
+            {
+                continue;
+            }
+
+            gaps.Add(new RingGap(radius, lane));
+        }
+
+        return [.. gaps.OrderBy(static gap => gap.RadiusPlanetRadii)];
+    }
+
+    /// <summary>
+    /// Half the width of the division as both renderers draw it, as a fraction of the ring's width.
+    /// </summary>
+    public const double DivisionHalfWidthFraction = 0.025;
 
     /// <summary>Where a division may sit, as a fraction of the ring's width in from either edge.</summary>
     public const double DivisionEdgeMargin = 0.05;
@@ -332,7 +382,14 @@ public static class GiantAppearances
             var resonance = orbit * TwoToOneResonanceFraction;
             if (resonance > ring.InnerRadiusPlanetRadii + margin && resonance < ring.OuterRadiusPlanetRadii - margin)
             {
-                return ring with { DivisionRadiusPlanetRadii = resonance };
+                // A moonlet cannot keep its own lane inside the division the moon already clears.
+                var division = ring.WidthPlanetRadii * DivisionHalfWidthFraction;
+                return ring with
+                {
+                    DivisionRadiusPlanetRadii = resonance,
+                    Gaps = [.. ring.Gaps.Where(gap => Math.Abs(gap.RadiusPlanetRadii - resonance)
+                                                      >= division + gap.WidthPlanetRadii)]
+                };
             }
         }
 
