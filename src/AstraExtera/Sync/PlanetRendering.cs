@@ -3,7 +3,7 @@ using AstraTerra.Astronomy;
 
 namespace AstraExtera.Sync;
 
-/// <summary>Optional rendering extensions. Keep the mod loadable on the declared AstraTerra 0.13 floor.</summary>
+/// <summary>Optional AstraTerra rendering extensions for giant planets and rings.</summary>
 internal static class PlanetRendering
 {
     private static readonly System.Reflection.MethodInfo? WithSurfaceMap =

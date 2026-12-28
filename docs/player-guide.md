@@ -8,11 +8,11 @@ stars, planets, comets, meteor showers, and nearby moons.
 
 ## Get started
 
-1. Install Vintage Story 1.22.2 or newer.
+1. Install Vintage Story 1.22.8 or 1.23.0-pre.5.
 2. Download compatible AstraTerra and AstraExtera release zips. Put both, still zipped, in that game
    instance's `VintagestoryData/Mods` folder, or install them through the game's mod manager. A
    dedicated server and the clients joining it must load both code mods.
-3. Enable both mods. AstraExtera requires AstraTerra 0.13.0 or newer.
+3. Enable both mods. AstraExtera requires AstraTerra 0.16.1 or newer.
 4. Join a world. The first load can take longer while the server authors and stores the sky.
 5. Press **Ctrl+Shift+S** to open the galaxy panel. **Galaxy panel** in the controls menu changes this
    key binding.
@@ -288,7 +288,7 @@ settings matter most with AstraExtera:
 | `CalendarDisplay` | `full` | Shows the full date and clock, clock only, or neither in the character panel. | `.stars calendar ...` applies immediately; reopen the panel. |
 | `LongitudeAwareSun` | `true` | Makes world X affect the sun, daylight, stars, and instruments. The server's value applies to all players. | Change with the game or server stopped, then restart. |
 | `DisplayedClockTime` | `local` | Chooses continuous local solar time, universal world time, or rounded time zones. | Restart after changing it. |
-| `MilkyWayBrightness` | `1.0` | Controls AstraTerra's shipped Earth Milky Way only. Set `0.0` to prevent it overlapping AstraExtera's generated glow. Valid range: 0.0 to 2.0. | No command; edit with the client stopped and restart. |
+| `MilkyWayBrightness` | `1.0` | AstraTerra hides its Earth Milky Way automatically when AstraExtera supplies the catalog. This setting has no effect on the generated glow. Valid range: 0.0 to 2.0. | No command; edit with the client stopped and restart. |
 | `StarBrightnessBias` | `1.0` | Scales AstraTerra's star pass. | No command; edit with the client stopped and restart. |
 | `GuideStarHighlightStrength` | `1.15` | Scales highlighted guide stars used as drawing anchors. | No command; edit with the client stopped and restart. |
 | `DebugMeteorRateMultiplier` | `1.0` | Multiplies meteor spawn frequency for testing. Valid range: 0.0 to 100.0. | No command; edit with the client stopped and restart. |
@@ -378,7 +378,6 @@ accept that old constellation shapes and star names will point elsewhere.
 | Symptom | Current explanation or check |
 | --- | --- |
 | The galaxy panel says it is waiting for the server | The client has not received or decoded the saved-sky packet. Check that the server loaded AstraExtera and that both sides use compatible mod versions. |
-| Two galactic bands overlap | AstraTerra's Earth Milky Way and AstraExtera's generated glow are separate passes. Set AstraTerra `MilkyWayBrightness` to `0.0` and restart the client. |
 | `.stars starfield vanilla` still leaves a band or nearby moon | The command controls AstraTerra's star pass. AstraExtera's glow and near bodies are separate renderers/catalogs. There is no complete AstraExtera visual toggle. |
 | A fixed giant never rises or sets | The playable world is a tidally locked moon. The fixed parent is intentional. It moves only when you travel east or west. |
 | The giant is gone and will not come back | You have travelled to the far side of the moon. Its giant is below that horizon permanently; travel back west or east to recover it. |

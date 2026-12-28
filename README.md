@@ -13,8 +13,8 @@ length, or world generation.
 
 ## Install and start observing
 
-1. Install Vintage Story 1.22.2 or newer.
-2. Install AstraTerra 0.13.0 or newer, then install AstraExtera. Enable both mods.
+1. Install Vintage Story 1.22.8 or 1.23.0-pre.5.
+2. Install AstraTerra 0.16.1 or newer, then install AstraExtera. Enable both mods.
 3. Join a world and press **Ctrl+Shift+S** to inspect its galaxy and local system. The key is
    remappable as **Galaxy panel**.
 4. Open the handbook with **H**, select **Astronomy**, and begin with a Sky Disc or telescope.
@@ -45,8 +45,7 @@ current limitations. The in-game handbook keeps the same instructions close to t
 
 Vintage Story still controls the sun, daylight, calendar, terrain, climate, and moonlight. The
 ordinary moon disc is hidden, but its calendar phase and illumination remain part of the game
-simulation. AstraTerra's own Earth Milky Way is a separate renderer; see the
-[configuration notes](docs/player-guide.md#configuration) if both galactic bands appear.
+simulation. AstraTerra hides its Earth Milky Way when AstraExtera supplies the generated sky.
 
 ## Server commands
 
