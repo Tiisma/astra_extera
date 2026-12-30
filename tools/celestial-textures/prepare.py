@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Turn the supplied planet artwork into the celestial textures the mod ships.
 
-The artwork arrives as one contact sheet of gas giants and example moons, and a set of
-ring renders. Neither is usable as a texture as delivered: the giants and moons sit on a
-black sheet with no alpha, and half the ring renders have their own filename burned into
-the picture. This crops each body out, cuts a circular alpha, flattens the limb darkening
+The default inputs live in artwork/sources. Individual giant and moon renders are sorted
+by filename, so inserting or renaming one can change the texture IDs of later bodies.
+Keep unused variations in artwork/alternates. The moon sheet fills the remaining slots.
+
+This crops each body out, cuts a circular alpha, flattens the limb darkening
 the render baked in -- the mod lights these bodies itself, from wherever the sun actually
 is, so a second set of shadows painted into the texture would fight it -- and writes a
 manifest of what each texture turned out to be, so the mod can match a texture to the
@@ -28,6 +29,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy.ndimage import find_objects, label
+
+SOURCE_ART = Path("tools/celestial-textures/artwork/sources")
 
 GIANT_SIZE = 512
 MOON_SIZE = 64
@@ -530,19 +533,19 @@ def measure_colours(manifest: dict, directory: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sheet", type=Path, default=Path("gas_giants.png"))
+    parser.add_argument("--sheet", type=Path, default=SOURCE_ART / "gas_giants.png")
     parser.add_argument(
         "--giant-files",
-        default="gas_giant*_*.png",
+        default=str(SOURCE_ART / "giants/*.png"),
         help="Glob of single-planet renders, each one giant. These are preferred over the sheet.",
     )
     parser.add_argument(
         "--moon-files",
-        default="moon*_*.png",
+        default=str(SOURCE_ART / "moons/*.png"),
         help="Glob of single-moon renders, each one moon. These are preferred over the sheet.",
     )
-    parser.add_argument("--moon-sheet", type=Path, default=Path("image.png"))
-    parser.add_argument("--rings", type=Path, default=Path("ring_assets.zip"))
+    parser.add_argument("--moon-sheet", type=Path, default=SOURCE_ART / "moon-sheet.png")
+    parser.add_argument("--rings", type=Path, default=SOURCE_ART / "ring_assets.zip")
     parser.add_argument("--out", type=Path, default=Path("assets/astraextera/textures/celestial"))
     parser.add_argument("--manifest", type=Path, default=Path("assets/astraextera/config/celestial-textures.json"))
     parser.add_argument("--colours-only", action="store_true", help="Refresh colours and ring profiles from shipped PNGs.")
